@@ -8,12 +8,10 @@
 .classpath
 .settings/
 
-# ======== Maven ========
+# ======== Maven / SBT ========
 target/
 *.jar
 !src/main/resources/*.jar
-
-# ======== SBT ========
 project/target/
 project/project/
 
@@ -21,27 +19,55 @@ project/project/
 .DS_Store
 Thumbs.db
 *.swp
+*.swo
 *~
 
 # ======== Python ========
 __pycache__/
 *.py[cod]
+*.pyo
 *.egg-info/
 .eggs/
-dist/
-build/
+.venv/
+venv/
+
+# ======== Node.js ========
+node_modules/
+
+# ======== Environment ========
+.env
+.env.local
+.env.*.local
 
 # ======== JVM / Logs ========
 *.class
 *.log
+logs/
 *.tmp
+*.bak
 
 # ======== Spark ========
 spark-checkpoint/
+spark-warehouse/
 metastore_db/
 derby.log
 
-# ======== Temporary ========
+# ======== Kafka ========
+kafka-logs/
+
+# ======== Build output ========
+dist/
+build/
+
+# ======== Large data ========
+*.parquet
+*.orc
+data/
+
+# ======== Jupyter ========
+.ipynb_checkpoints/
+
+# ======== Temp ========
 /tmp/
-*.tmp
-*.bak
+tmp/
+temp/

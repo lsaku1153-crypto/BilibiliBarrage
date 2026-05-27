@@ -1,0 +1,47 @@
+# ======== IDE & Editor ========
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+.project
+.classpath
+.settings/
+
+# ======== Maven ========
+target/
+*.jar
+!src/main/resources/*.jar
+
+# ======== SBT ========
+project/target/
+project/project/
+
+# ======== OS ========
+.DS_Store
+Thumbs.db
+*.swp
+*~
+
+# ======== Python ========
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+dist/
+build/
+
+# ======== JVM / Logs ========
+*.class
+*.log
+*.tmp
+
+# ======== Spark ========
+spark-checkpoint/
+metastore_db/
+derby.log
+
+# ======== Temporary ========
+/tmp/
+*.tmp
+*.bak

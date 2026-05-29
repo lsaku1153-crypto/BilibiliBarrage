@@ -56,7 +56,9 @@ object BilibiliOpinionStreaming {
     logger.info(s"Config: Kafka=${AppConfig.BootstrapServers}, MySQL=${AppConfig.MysqlUrl}")
     logger.info(s"Python: ${AppConfig.PythonInterpreter} ${AppConfig.PythonNlpWorkerPath}")
 
+
     // ==========================================
+
     // Spark Configuration
     // ==========================================
     val conf = new SparkConf()

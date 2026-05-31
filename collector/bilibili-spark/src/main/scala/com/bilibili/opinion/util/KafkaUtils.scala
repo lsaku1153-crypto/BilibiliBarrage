@@ -32,7 +32,7 @@ object KafkaUtils {
     )
     val topics = Array(AppConfig.RawTopic)
 
-    KafkaUtils.createDirectStream[String, String](
+    org.apache.spark.streaming.kafka010.KafkaUtils.createDirectStream[String, String](
       ssc, PreferConsistent, Subscribe[String, String](topics, kafkaParams)
     )
   }

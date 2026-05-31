@@ -13,6 +13,8 @@ import org.apache.spark.SparkConf
 import org.apache.spark.streaming.{Milliseconds, StreamingContext}
 import org.slf4j.{Logger, LoggerFactory}
 
+import scala.util.chaining.scalaUtilChainingOps
+
 /**
  * B站弹幕情感分析平台 — 实时流处理主入口
  * ============================================

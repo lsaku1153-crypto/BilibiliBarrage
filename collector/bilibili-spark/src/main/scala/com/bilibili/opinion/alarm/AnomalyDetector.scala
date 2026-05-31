@@ -18,21 +18,23 @@ object AnomalyDetector {
 
   def detectAll(windowed: DStream[EnrichedDanmaku]): DStream[Alarm] = {
     windowed.transform { rdd =>
-      if (rdd.isEmpty()) return rdd.sparkContext.emptyRDD[Alarm]
+      if (rdd.isEmpty()) {
+        rdd.sparkContext.emptyRDD[Alarm]
+      } else {
+        val allEntries = rdd.collect().toSeq
+        val byVideo: Map[String, Seq[EnrichedDanmaku]] = allEntries.groupBy(_.danmaku.video_id)
 
-      val allEntries = rdd.collect().toSeq
-      val byVideo: Map[String, Seq[EnrichedDanmaku]] = allEntries.groupBy(_.danmaku.video_id)
+        val alarms = byVideo.flatMap { case (_, entries) =>
+          val list = entries.toSeq
+          detectSentimentCrash(list) ++
+          detectDpmSpike(list) ++
+          detectAggressiveSurge(list) ++
+          detectSensitiveCluster(list) ++
+          detectWaterArmy(list)
+        }.toSeq
 
-      val alarms = byVideo.flatMap { case (_, entries) =>
-        val list = entries.toSeq
-        detectSentimentCrash(list) ++
-        detectDpmSpike(list) ++
-        detectAggressiveSurge(list) ++
-        detectSensitiveCluster(list) ++
-        detectWaterArmy(list)
-      }.toSeq
-
-      rdd.sparkContext.parallelize(alarms)
+        rdd.sparkContext.parallelize(alarms)
+      }
     }
   }
 
@@ -229,7 +231,7 @@ object AnomalyDetector {
     val first = entries.head
     val samples = entries.groupBy(_.danmaku.danmaku_text)
       .view.mapValues(_.size).toSeq.sortBy(-_._2).take(3)
-      .map { case (text, count) => s"[$count条] $text" }
+      .map(t => s"[${t._2}x] ${t._1}")
 
     Some(Alarm(
       alarm_id = generateAlarmId(),

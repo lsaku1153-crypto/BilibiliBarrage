@@ -39,9 +39,15 @@
         <mysql.version>8.0.33</mysql.version>
         <sqlite.version>3.41.2.2</sqlite.version>
 
+        <!-- Hadoop -->
+        <hadoop.version>3.3.2</hadoop.version>
+
+        <!-- 日志 -->
+        <slf4j.version>1.7.36</slf4j.version>
+
         <!-- 编译 -->
-        <maven.compiler.source>11</maven.compiler.source>
-        <maven.compiler.target>11</maven.compiler.target>
+        <maven.compiler.source>8</maven.compiler.source>
+        <maven.compiler.target>8</maven.compiler.target>
     </properties>
 
     <!-- ============================================================ -->
@@ -112,6 +118,21 @@
                 <version>${mysql.version}</version>
             </dependency>
 
+            <!-- ====== Hadoop Common ====== -->
+            <dependency>
+                <groupId>org.apache.hadoop</groupId>
+                <artifactId>hadoop-common</artifactId>
+                <version>${hadoop.version}</version>
+                <scope>provided</scope>
+            </dependency>
+
+            <!-- ====== SLF4J 日志门面 ====== -->
+            <dependency>
+                <groupId>org.slf4j</groupId>
+                <artifactId>slf4j-api</artifactId>
+                <version>${slf4j.version}</version>
+            </dependency>
+
             <!-- ====== SQLite JDBC (容错缓冲) ====== -->
             <dependency>
                 <groupId>org.xerial</groupId>
@@ -169,7 +190,7 @@
                     <configuration>
                         <scalaVersion>${scala.version}</scalaVersion>
                         <args>
-                            <arg>-target:jvm-11</arg>
+                            <arg>-target:jvm-1.8</arg>
                             <arg>-deprecation</arg>
                             <arg>-feature</arg>
                         </args>
@@ -197,23 +218,24 @@
                     <groupId>org.apache.maven.plugins</groupId>
                     <artifactId>maven-assembly-plugin</artifactId>
                     <version>3.6.0</version>
-                    <configuration>
-                        <id>jar-with-dependencies</id>
-                        <formats>
-                            <format>jar</format>
-                        </formats>
-                        <includeBaseDirectory>false</includeBaseDirectory>
-                        <dependencySets>
-                            <dependencySet>
-                                <outputDirectory>/</outputDirectory>
-                                <useProjectArtifact>true</useProjectArtifact>
-                                <unpack>true</unpack>
-                                <scope>runtime</scope>
-                            </dependencySet>
-                        </dependencySets>
-                    </configuration>
+<!--                    <configuration>-->
+<!--                        <id>jar-with-dependencies</id>-->
+<!--                        <formats>-->
+<!--                            <format>jar</format>-->
+<!--                        </formats>-->
+<!--                        <includeBaseDirectory>false</includeBaseDirectory>-->
+<!--                        <dependencySets>-->
+<!--                            <dependencySet>-->
+<!--                                <outputDirectory>/</outputDirectory>-->
+<!--                                <useProjectArtifact>true</useProjectArtifact>-->
+<!--                                <unpack>true</unpack>-->
+<!--                                <scope>runtime</scope>-->
+<!--                            </dependencySet>-->
+<!--                        </dependencySets>-->
+<!--                    </configuration>-->
                     <executions>
                         <execution>
+                            
                             <id>make-assembly</id>
                             <phase>package</phase>
                             <goals>

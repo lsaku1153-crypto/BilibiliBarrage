@@ -26,7 +26,7 @@
 
 ### 开发进度 (最后更新: 2026-06-01)
 
-#### 模块 4.3 后端 API
+#### 模块 4.3 后端 API — 已完成
 
 | 文件 | 状态 | 说明 |
 |---|---|---|
@@ -36,17 +36,21 @@
 | `decorators.py` | ✅ 完成 | @require_auth (JWT) + @require_permission (RBAC) |
 | `blueprints/auth.py` | ✅ 完成 | POST /login, /refresh, GET /me |
 | `blueprints/admin.py` | ✅ 完成 | 用户CRUD + 角色列表 + 审计日志 |
-| `blueprints/realtime.py` | 🔸 占位 | 等队友B的 rt_* 表 DDL 后补 SQL |
-| `blueprints/offline.py` | 🔸 占位 | 等队友B的 opinion_* 表 DDL 后补 SQL |
-| `blueprints/recommend.py` | 🔸 占位 | 等队友B的推荐表 DDL 后补 SQL |
+| `blueprints/realtime.py` | ✅ 完成 | 7 端点: sentiment/dpm/hotwords/alarms/up-index/hot-videos/water-army |
+| `blueprints/offline.py` | ✅ 完成 | 7 端点: trend/up-health/wordcloud/engagement-link/churn-risk/partition-ranking/user-profile |
+| `blueprints/recommend.py` | ✅ 完成 | 2 端点: videos/similar-opinion |
 | `services/auth_service.py` | ✅ 完成 | bcrypt + JWT 生成/刷新 + 用户创建 |
-| `services/opinion_service.py` | 🔸 占位 | 预留 UP 数据隔离 + 短缓存结构 |
+| `services/opinion_service.py` | ✅ 完成 | ~450行: 16个查询方法 + UP隔离 + sort_by白名单 + 2秒短缓存 + 分页 |
 | `init_mgmt_db.sql` | ✅ 完成 | 管理库完整 DDL + 初始数据 |
 | `requirements.txt` | ✅ 完成 | Flask 2.3 + gevent + DBUtils + bcrypt |
+| `模块CD接口文档.md` | ✅ 完成 | 25个API端点完整规范，含请求/响应示例和前端用法 |
+
+**共 16 个 REST 端点 + WebSocket 报警推送**，覆盖接口文档 5.3 节全部数据查询需求。
 
 - 默认 ADMIN 账号: `admin` / `admin123`
-- 管理库 `bilibili_mgmt` 完全由模块4.3掌控，不依赖队友
-- 实时/离线/推荐查询需等队友B提供 rt_* 和 opinion_* 表 DDL
+- 管理库 `bilibili_mgmt` 完全由模块4.3掌控
+- 实时/离线表 DDL 已从队友获取，SQL 查询全部补全
+- 语法验证: 5/5 Python 文件通过 `ast.parse`，16/16 导入链路一致
 
 #### 队友模块（已拉取 + 编译验证）
 
@@ -82,21 +86,22 @@
 
 ```
 backend/
-├── app.py                    # Flask 工厂入口
-├── config.py                 # 数据库/JWT/CORS 配置
-├── db.py                     # DBUtils 连接池 (三库)
-├── decorators.py             # require_auth、require_permission 装饰器
-├── init_mgmt_db.sql          # 管理库 DDL + 初始数据
-├── requirements.txt
+├── app.py                    # Flask 工厂入口 ✅
+├── config.py                 # 数据库/JWT/CORS 配置 ✅
+├── db.py                     # DBUtils 连接池 (三库) ✅
+├── decorators.py             # require_auth、require_permission 装饰器 ✅
+├── init_mgmt_db.sql          # 管理库 DDL + 初始数据 ✅
+├── requirements.txt          # Python 依赖 ✅
+├── 模块CD接口文档.md          # 25个API端点完整规范 ✅
 ├── blueprints/
 │   ├── auth.py               # /api/v1/auth/* ✅
-│   ├── realtime.py           # /api/v1/opinion/realtime/* 🔸
-│   ├── offline.py            # /api/v1/opinion/offline/* 🔸
+│   ├── realtime.py           # /api/v1/opinion/realtime/* ✅ (7端点)
+│   ├── offline.py            # /api/v1/opinion/offline/* ✅ (7端点)
 │   ├── admin.py              # /api/v1/admin/* ✅
-│   └── recommend.py          # /api/v1/opinion/recommend/* 🔸
+│   └── recommend.py          # /api/v1/opinion/recommend/* ✅ (2端点)
 └── services/
     ├── auth_service.py       # ✅
-    └── opinion_service.py    # 🔸
+    └── opinion_service.py    # ✅ (~450行, 16查询方法)
 ```
 
 ### 学习路径文档
@@ -107,6 +112,30 @@ backend/
 
 - `B站弹幕情感分析与舆情监控平台_BRD_V1.0.md` — 业务需求文档
 - `B站弹幕情感分析与舆情监控平台_详细设计说明书_V1.0.md` — 详细设计说明书（含 C4 架构）
+- `collector/模块AB接口文档.md` — 模块4.1→下游接口规范（实时表 + Kafka Schema）
+- `spark/模块BC接口文档.md` — 模块4.2→下游接口规范（离线表 + 推荐表 + SQL模板）
+- `backend/模块CD接口文档.md` — 模块4.3→4.4接口规范（25个API + WebSocket）
+
+### API 端点速查 (16个数据端点)
+
+| 分类 | 端点 | 数据源 |
+|---|---|---|
+| 实时 | `/opinion/realtime/sentiment` | rt_sentiment_dist |
+| 实时 | `/opinion/realtime/dpm` | rt_dpm_stats |
+| 实时 | `/opinion/realtime/hot-videos` | rt_dpm_stats (DPM排行) |
+| 实时 | `/opinion/realtime/hotwords` | rt_hotwords |
+| 实时 | `/opinion/realtime/alarms` | rt_alarm_events |
+| 实时 | `/opinion/realtime/up-index` | rt_up_sentiment_index |
+| 实时 | `/opinion/realtime/water-army` | rt_water_army_suspect |
+| 离线 | `/opinion/offline/trend` | opinion_trend_history |
+| 离线 | `/opinion/offline/up-health` | up_health_daily |
+| 离线 | `/opinion/offline/wordcloud` | wordcloud_daily |
+| 离线 | `/opinion/offline/engagement-link` | danmaku_engagement_link |
+| 离线 | `/opinion/offline/churn-risk` | up_churn_risk |
+| 离线 | `/opinion/offline/partition-ranking` | partition_ranking_daily |
+| 离线 | `/opinion/offline/user-profile` | user_activity_profile |
+| 推荐 | `/opinion/recommend/videos` | hybrid_opinion_recommend |
+| 推荐 | `/opinion/recommend/similar-opinion` | offline_opinion_recommendation |
 
 ### 需要注意的坑
 

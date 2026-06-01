@@ -184,7 +184,7 @@ object AppConfig {
   lazy val MysqlUser: String =
     get("mysql.user", "root")
   lazy val MysqlPassword: String =
-    get("mysql.password", "")
+    get("mysql.password", "123456")
   lazy val MysqlBatchSize: Int =
     getInt("mysql.batch.size", 500)
 

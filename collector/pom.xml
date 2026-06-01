@@ -30,4 +30,46 @@
         <module>bilibili-spark</module>
         <module>bilibili-generator</module>
     </modules>
+
+    <!-- ============================================================ -->
+    <!-- Maven Profiles                                              -->
+    <!-- ============================================================ -->
+    <profiles>
+        <!-- local-dev: 本地 IDEA 开发/调试时激活                           -->
+        <!-- 将 Spark 集群提供的依赖从 provided 改为 compile, 使其进入 classpath -->
+        <!-- 激活方式:                                                      -->
+        <!--   IDEA → Maven 面板 → Profiles → 勾选 local-dev               -->
+        <!--   或 mvn -Plocal-dev compile                                  -->
+        <profile>
+            <id>local-dev</id>
+            <dependencyManagement>
+                <dependencies>
+                    <dependency>
+                        <groupId>org.apache.spark</groupId>
+                        <artifactId>spark-core_${scala.binary.version}</artifactId>
+                        <version>${spark.version}</version>
+                        <scope>compile</scope>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.apache.spark</groupId>
+                        <artifactId>spark-streaming_${scala.binary.version}</artifactId>
+                        <version>${spark.version}</version>
+                        <scope>compile</scope>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.apache.spark</groupId>
+                        <artifactId>spark-sql_${scala.binary.version}</artifactId>
+                        <version>${spark.version}</version>
+                        <scope>compile</scope>
+                    </dependency>
+                    <dependency>
+                        <groupId>org.apache.hadoop</groupId>
+                        <artifactId>hadoop-common</artifactId>
+                        <version>${hadoop.version}</version>
+                        <scope>compile</scope>
+                    </dependency>
+                </dependencies>
+            </dependencyManagement>
+        </profile>
+    </profiles>
 </project>

@@ -112,7 +112,7 @@ def _execute_query(db_func, sql, params, use_cache=False, cache_prefix=''):
 # ════════════════════════════════════════════════════════════
 
 def query_sentiment(video_id=None, up_id=None, video_partition=None,
-                    window_type='30s', limit=100, page=1, page_size=20,
+                    window_type='30s', page=1, page_size=20,
                     sort_by='window_end', sort_order='desc'):
     """实时情感分布 — rt_sentiment_dist"""
     page, page_size, offset = _paginate(page, page_size)
@@ -159,7 +159,7 @@ def query_sentiment(video_id=None, up_id=None, video_partition=None,
 
 
 def query_dpm(video_id=None, up_id=None, video_partition=None,
-              limit=100, page=1, page_size=20, sort_by='dpm', sort_order='desc'):
+              page=1, page_size=20, sort_by='dpm', sort_order='desc'):
     """实时 DPM — rt_dpm_stats"""
     page, page_size, offset = _paginate(page, page_size)
     sort_by = _validate_sort(sort_by, RT_SORT_WHITELIST, 'dpm')
@@ -518,6 +518,10 @@ def query_engagement_link(video_id=None, video_partition=None, engagement_anomal
         sql += ' AND stat_date <= %s'
         params.append(date_to)
 
+    filter_sql, filter_params = _up_filter()
+    sql += f' {filter_sql}'
+    params.extend(filter_params)
+
     count_sql = sql.replace(
         'SELECT stat_date,', 'SELECT COUNT(*) AS total FROM (SELECT stat_date,', 1
     ) + ') AS _cnt'
@@ -559,6 +563,11 @@ def query_churn_risk(risk_level=None, up_id=None, is_notified=None,
         params.append(int(is_notified))
     # 默认查最新一天
     sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+
+    user = g.get('current_user', {})
+    if user.get('role') == 'UP' and user.get('up_id'):
+        sql += ' AND up_id = %s'
+        params.append(user['up_id'])
 
     count_sql = sql.replace(
         'SELECT stat_date,', 'SELECT COUNT(*) AS total FROM (SELECT stat_date,', 1

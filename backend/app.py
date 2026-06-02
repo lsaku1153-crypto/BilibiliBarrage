@@ -20,11 +20,15 @@ def create_app(config_name=None):
 
     CORS(app, origins=app.config['CORS_ORIGINS'], supports_credentials=True)
 
-    Talisman(app, content_security_policy=app.config['CSP'])
+    Talisman(
+        app,
+        content_security_policy=app.config['CSP'],
+        force_https=not app.config['DEBUG'],
+    )
 
     Limiter(
-        app,
         key_func=get_remote_address,
+        app=app,
         default_limits=[app.config['RATELIMIT_DEFAULT']],
         storage_uri=app.config['RATELIMIT_STORAGE_URL'],
     )

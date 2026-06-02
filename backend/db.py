@@ -1,4 +1,4 @@
-from DBUtils.PooledDB import PooledDB
+from dbutils.pooled_db import PooledDB
 import pymysql
 
 from config import Config

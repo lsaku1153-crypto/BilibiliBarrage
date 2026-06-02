@@ -1,6 +1,6 @@
 # 模块AB接口文档
 
-## 模块4.1（collector实时分析）对接下游模块4.2/4.3/4.4的完整接口规范
+## 模块4.1+4.2（collector数据采集与实时分析）对接下游模块4.2/4.3/4.4的完整接口规范
 
 ---
 
@@ -10,9 +10,10 @@
 
 | 属性 | 内容 |
 |---|---|
-| **文档名称** | 模块AB接口文档 — 模块4.1（collector实时分析）→ 下游模块4.2/4.3/4.4 接口规范 |
-| **文档版本** | V2.0 |
+| **文档名称** | 模块AB接口文档 — 模块4.1+4.2（collector数据采集与实时分析）→ 下游模块4.2/4.3/4.4 接口规范 |
+| **文档版本** | V2.1 |
 | **创建日期** | 2026-05-29 |
+| **最后更新** | 2026-06-02 |
 | **前置文档** | B站弹幕情感分析与舆情监控平台_BRD_V1.0.md |
 | **适用范围** | 模块4.2（离线SparkSQL分析）、模块4.3（Flask API后端）、模块4.4（Vue前端大屏）的全体开发人员 |
 
@@ -26,9 +27,9 @@
 
 | BRD编号 | BRD章节 | 项目/模块 | 状态 | 本文档角色 |
 |---|---|---|---|---|
-| **4.1** | 数据采集与实时分析模块 | `collector`（bilibili-common + bilibili-spark + bilibili-generator） | **已完成** | 接口**提供方** |
+| **4.1+4.2** | 数据采集与实时分析模块 | `collector`（bilibili_crawler + bilibili-common + bilibili-spark + bilibili-generator） | **已完成** | 接口**提供方** |
 | **4.2** | 离线分析与关联推荐模块 | 待开发（SparkSQL离线任务） | 待开发 | 接口**消费方** #1 |
-| **4.3** | 后端管理与API模块 | 待开发（Python Flask） | 待开发 | 接口**消费方** #2 |
+| **4.3** | 后端管理与API模块 | `backend/`（Python Flask） | **部分完成** | 接口**消费方** #2 |
 | **4.4** | 前端展示与舆情大屏模块 | 待开发（Vue 3 + ECharts） | 待开发 | 接口**消费方** #3 |
 
 ---
@@ -38,12 +39,14 @@
 ### 2.1 四模块全链路数据流
 
 ```
-                       模块4.1 (collector) — 已完成
-═══════════════════════════════════════════════════════════════
+                  模块4.1+4.2 (collector) — 数据采集与实时分析
+═══════════════════════════════════════════════════════════════════
 
-  B站弹幕API
+  B站弹幕API (Web XML)
       │
-      ▼
+      ▼  bilibili_crawler (Python)
+      │  限速/UA轮换/指数退避重试
+      │
   ┌─────────────────────────────────────────────────────────┐
   │  Kafka: bilibili.danmaku.raw  (64分区, 2副本)           │
   └─────────────────────────────────────────────────────────┘
@@ -95,15 +98,17 @@
 | 基础设施 | 地址/名称 | 配置覆盖方式 |
 |---|---|---|
 | **Kafka集群** | `node1:9092` | 环境变量 `KAFKA_BOOTSTRAP_SERVERS` |
-| **MySQL数据库** | `node1:3306 / bilibili_opinion` | 环境变量 `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_DATABASE` |
+| **MySQL数据库** | `node1:3306 / bilibili_opinion` + `bilibili_mgmt` | 环境变量 `MYSQL_HOST` / `MYSQL_PORT` / `MYSQL_DATABASE` |
 | **MySQL字符集** | `utf8mb4` / `utf8mb4_unicode_ci` | — |
 | **时间约定** | 所有时间字段统一UTC存储，ISO 8601传输 | — |
 
 ---
 
-## 3. 模块4.1（collector）已实现的全部产出物
+## 3. 模块4.1+4.2（collector）已实现的全部产出物
 
-> **说明**：本章列出模块4.1已经完成并正在运行的全部数据产出。下游模块开发人员应将本章内容视为"已就绪的基础设施"。
+> **说明**：本章列出模块4.1+4.2已经完成并正在运行的全部数据产出。下游模块开发人员应将本章内容视为"已就绪的基础设施"。
+>
+> **数据来源**：弹幕数据由 `bilibili_crawler`（Python 爬虫）从 B站 API 拉取并写入 Kafka，或由 `bilibili-generator`（Scala 模拟生成器）直接写入 Kafka 用于测试。Spark Streaming 从 Kafka 消费后进行实时 NLP 分析和窗口聚合。
 
 ### 3.1 Kafka Topic清单（5个）
 
@@ -604,16 +609,31 @@ rec_score = α × ALS相似度 + β × DPM热度归一化值 + γ × 分区相�
 
 ### 5.1 模块4.3概述
 
-模块4.3基于 **Python 3.12 + Flask** 构建RESTful API服务，作为前端（4.4）与数据层（4.1+4.2）之间的中间层。核心职责：JWT认证鉴权、RBAC权限控制、MySQL数据查询与聚合、WebSocket报警推送、数据导出。
+模块4.3基于 **Python 3.12 + Flask 2.3** 构建RESTful API服务，作为前端（4.4）与数据层（4.1+4.2）之间的中间层。核心职责：JWT认证鉴权、RBAC权限控制、MySQL数据查询与聚合、WebSocket报警推送。
+
+**当前进度**（2026-06-02）：Flask 工厂、JWT 认证、RBAC 鉴权、管理库 DDL、用户管理 API 已完成。实时/离线/推荐查询 API 为占位状态，等队友B提供 rt_* 和 opinion_* 表 DDL 后补全 SQL。详见附录 D。
 
 ### 5.2 模块4.3需要消费的数据源
 
 #### 5.2.1 MySQL数据源总览
 
-模块4.3需要连接同一MySQL实例 `node1:3306 / bilibili_opinion`，读取以下所有表：
+模块4.3需要连接同一MySQL实例 `node1:3306`，读取以下所有表。其中管理库 `bilibili_mgmt` 完全由模块4.3掌控（不依赖队友），`bilibili_opinion` 库由模块4.1+4.2写入：
 
 ```
-数据库 bilibili_opinion
+数据库 bilibili_mgmt (模块4.3自管理)
+│
+├── [模块4.3 — RBAC表] ──────────────────────────────
+│   ├── users
+│   ├── roles
+│   ├── user_roles
+│   ├── permissions
+│   ├── role_permissions
+│   └── audit_logs
+│
+└── [模块4.3 — 运营表] ──────────────────────────────
+    └── ops_intervention_log
+
+数据库 bilibili_opinion (模块4.1+4.2写入)
 │
 ├── [模块4.1写入 — 实时表] ──────────────────────────
 │   ├── rt_dpm_stats               (每2秒写入)
@@ -634,25 +654,28 @@ rec_score = α × ALS相似度 + β × DPM热度归一化值 + γ × 分区相�
 │   ├── user_activity_profile      (每日06:30)
 │   └── hybrid_opinion_recommend   (每日06:00后)
 │
-├── [模块4.3自管理 — RBAC表] ────────────────────────
-│   ├── users
-│   ├── roles
-│   ├── user_roles
-│   ├── permissions
-│   ├── role_permissions
-│   └── audit_logs
-│
-└── [模块4.3写入 — 运营表] ──────────────────────────
-    └── ops_intervention_log
 ```
 
 #### 5.2.2 Python Flask连接配置
+
+模块4.3使用 DBUtils 连接池管理三个数据库连接：`bilibili_mgmt`（管理库）、`bilibili_opinion`（实时+离线库）。
 
 ```python
 # config.py
 import os
 
-MYSQL_CONFIG = {
+# 管理库（模块4.3自管理）
+MGMT_DB_CONFIG = {
+    "host": os.getenv("MYSQL_HOST", "node1"),
+    "port": int(os.getenv("MYSQL_PORT", "3306")),
+    "user": os.getenv("MYSQL_USER", "root"),
+    "password": os.getenv("MYSQL_PASSWORD", ""),
+    "database": "bilibili_mgmt",
+    "charset": "utf8mb4",
+}
+
+# 舆情库（模块4.1+4.2 写入）
+OPINION_DB_CONFIG = {
     "host": os.getenv("MYSQL_HOST", "node1"),
     "port": int(os.getenv("MYSQL_PORT", "3306")),
     "user": os.getenv("MYSQL_USER", "root"),
@@ -660,26 +683,6 @@ MYSQL_CONFIG = {
     "database": os.getenv("MYSQL_DATABASE", "bilibili_opinion"),
     "charset": "utf8mb4",
 }
-
-# SQLAlchemy
-SQLALCHEMY_DATABASE_URI = (
-    f"mysql+pymysql://{MYSQL_CONFIG['user']}:{MYSQL_CONFIG['password']}"
-    f"@{MYSQL_CONFIG['host']}:{MYSQL_CONFIG['port']}"
-    f"/{MYSQL_CONFIG['database']}?charset={MYSQL_CONFIG['charset']}"
-)
-
-# PyMySQL 直连
-import pymysql
-def get_connection():
-    return pymysql.connect(
-        host=MYSQL_CONFIG['host'],
-        port=MYSQL_CONFIG['port'],
-        user=MYSQL_CONFIG['user'],
-        password=MYSQL_CONFIG['password'],
-        database=MYSQL_CONFIG['database'],
-        charset=MYSQL_CONFIG['charset'],
-        cursorclass=pymysql.cursors.DictCursor,
-    )
 ```
 
 #### 5.2.3 Kafka消费配置（WebSocket报警推送）
@@ -839,9 +842,9 @@ SET is_handled = %s, handled_by = %s, handled_at = NOW(), handle_note = %s
 WHERE alarm_id = %s;
 ```
 
-### 5.5 RBAC权限表（模块4.3负责建表）
+### 5.5 RBAC权限表（模块4.3负责 — 数据库 `bilibili_mgmt`）
 
-模块4.3需要自行创建以下RBAC相关表（DDL来自BRD 4.3.3.3节）：
+模块4.3已创建以下RBAC相关表（DDL 见 `backend/init_mgmt_db.sql`）：
 
 | 表名 | 说明 |
 |---|---|
@@ -865,18 +868,20 @@ WHERE alarm_id = %s;
 
 ### 5.6 模块4.3开发清单小结
 
-| 工作项 | 说明 |
-|---|---|
-| 执行RBAC表DDL | `users/roles/user_roles/permissions/role_permissions/audit_logs` 共6张表 |
-| Flask项目初始化 | Flask 2.3.x + PyMySQL + Flask-SocketIO + Flask-CORS + PyJWT |
-| JWT认证中间件 | `@require_auth` 装饰器，支持token过期自动刷新 |
-| RBAC权限中间件 | `@require_permission(perm_code)` 装饰器 |
-| 实时API实现 | 7个端点（sentiment/dpm/hotwords/alarms/up-satisfaction/hot-videos/water-army） |
-| 离线API实现 | 7个端点（trend/up-health/wordcloud/engagement-link/churn-risk/partition-ranking/user-profile） |
-| 推荐API实现 | 2个端点（recommend/videos, recommend/similar-opinion） |
-| 管理API实现 | 用户CRUD + 角色查看 + 报警规则配置 + 审计日志查询 |
-| WebSocket服务 | Flask-SocketIO + Kafka alarm消费 + MySQL轮询兜底 |
-| 审计日志记录 | `@after_request` 钩子自动记录所有API调用 |
+| 工作项 | 说明 | 状态 |
+|---|---|---|
+| 执行RBAC表DDL | `users/roles/user_roles/permissions/role_permissions/audit_logs` 共6张表 | ✅ 完成 |
+| Flask项目初始化 | Flask 2.3.x + PyMySQL + Flask-SocketIO + Flask-CORS + PyJWT | ✅ 完成 |
+| JWT认证中间件 | `@require_auth` 装饰器，支持token过期自动刷新 | ✅ 完成 |
+| RBAC权限中间件 | `@require_permission(perm_code)` 装饰器 | ✅ 完成 |
+| 认证API | `POST /login`, `/refresh`, `GET /me` | ✅ 完成 |
+| 管理API | 用户CRUD + 角色列表 + 审计日志 | ✅ 完成 |
+| 实时API实现 | 7个端点（sentiment/dpm/hotwords/alarms/up-satisfaction/hot-videos/water-army） | 🔸 占位（等rt_*表DDL） |
+| 离线API实现 | 7个端点（trend/up-health/wordcloud/engagement-link/churn-risk/partition-ranking/user-profile） | 🔸 占位（等offline_*表DDL） |
+| 推荐API实现 | 2个端点（recommend/videos, recommend/similar-opinion） | 🔸 占位（等推荐表DDL） |
+| WebSocket服务 | Flask-SocketIO + Kafka alarm消费 + MySQL轮询兜底 | 🔸 待实现 |
+| 审计日志记录 | `@after_request` 钩子自动记录所有API调用 | ✅ 完成 |
+| 数据导出 | CSV/Excel 导出功能 | 🔸 待实现 |
 
 ---
 
@@ -1308,10 +1313,14 @@ Content-Type: application/json
 
 索引: `idx_video_window (video_id, window_end)`, `idx_suspect_level (suspect_level, window_end)`
 
-### 附录C: 模块4.1源码文件索引
+### 附录C: 模块4.1+4.2源码文件索引
 
 | 文件路径 (collector/) | 说明 |
 |---|---|
+| `bilibili_crawler/main.py` | Python 爬虫 CLI 入口（--bv / --bv-list / --partition） |
+| `bilibili_crawler/danmaku.py` | 弹幕 XML 拉取 + JSON 序列化 |
+| `bilibili_crawler/kafka_writer.py` | Kafka 生产者封装 |
+| `bilibili_crawler/api_client.py` | HTTP 客户端（限速/UA轮换/重试） |
 | `bilibili-common/.../model/Danmaku.scala` | 原始弹幕数据模型（18字段） |
 | `bilibili-common/.../model/NlpResult.scala` | NLP结果 + EnrichedDanmaku模型 |
 | `bilibili-common/.../model/Alarm.scala` | 报警模型 + TriggerValue + 类型常量 |
@@ -1333,50 +1342,43 @@ Content-Type: application/json
 | `bilibili-spark/.../python/segmenter.py` | jieba分词 |
 | `bilibili-spark/.../python/keywords.py` | 关键词提取 |
 | `bilibili-spark/.../python/aggression.py` | 攻击性检测 |
-| `bilibili-generator/.../generator/DanmakuDataGenerator.scala` | 模拟弹幕数据生成器（开发测试用） |
+| `bilibili-generator/.../generator/DanmakuDataGenerator.scala` | 模拟弹幕数据生成器 — Kafka 模式（开发测试用） |
+| `bilibili-generator/.../generator/LocalTestGenerator.scala` | 模拟弹幕数据生成器 — 本地文件模式（无需 Kafka） |
 | `sql/init_realtime_tables.sql` | 6张实时表DDL |
 | `kafka/config/` | Kafka集群配置 |
 | `kafka/scripts/` | Kafka运维脚本 |
 
-### 附录D: 模块4.3 Flask项目结构建议
+### 附录D: 模块4.3 Flask项目结构（实际实现）
 
 ```
-flask-api/
-├── app.py                          # Flask应用工厂
-├── config.py                       # 配置文件（MySQL/Kafka/JWT）
-├── requirements.txt                # Python依赖
-├── extensions.py                   # Flask扩展初始化 (SocketIO, CORS, Limiter)
-├── models/
-│   ├── user.py                     # User SQLAlchemy模型
-│   ├── opinion.py                  # 舆情数据模型 (裸SQL查询)
-│   └── rbac.py                     # Role/Permission模型
-├── middleware/
-│   ├── auth.py                     # @require_auth JWT装饰器
-│   ├── rbac.py                     # @require_permission 装饰器
-│   └── audit.py                    # 审计日志 after_request钩子
-├── services/
-│   ├── auth_service.py             # 登录/Token签发/刷新
-│   ├── opinion_service.py          # 舆情数据查询逻辑
-│   ├── alarm_service.py            # 报警推送服务 (Kafka+MySQL轮询)
-│   └── admin_service.py            # 用户管理/配置管理
-├── api/
-│   ├── auth.py                     # /api/v1/auth/*
-│   ├── realtime.py                 # /api/v1/opinion/realtime/*
-│   ├── offline.py                  # /api/v1/opinion/offline/*
-│   ├── recommend.py                # /api/v1/opinion/recommend/*
-│   └── admin.py                    # /api/v1/admin/*
-├── websocket/
-│   └── alarm_handler.py            # SocketIO事件处理
-└── utils/
-    ├── response.py                 # 统一响应格式封装
-    ├── pagination.py               # 分页工具
-    └── validators.py               # 参数校验/白名单
+backend/
+├── app.py                          # Flask应用工厂 + 蓝图注册 + CORS/JWT/SocketIO
+├── config.py                       # 三库配置 + JWT + 限流 + 缓存
+├── db.py                           # DBUtils 连接池 (bilibili_mgmt/rt/offline 三库)
+├── decorators.py                   # @require_auth (JWT) + @require_permission (RBAC)
+├── init_mgmt_db.sql                # 管理库完整 DDL + 初始数据
+├── requirements.txt                # Flask 2.3 + gevent + DBUtils + bcrypt
+├── blueprints/
+│   ├── auth.py                     # POST /login, /refresh, GET /me  ✅
+│   ├── realtime.py                 # /api/v1/opinion/realtime/*      🔸 占位
+│   ├── offline.py                  # /api/v1/opinion/offline/*       🔸 占位
+│   ├── recommend.py                # /api/v1/opinion/recommend/*     🔸 占位
+│   └── admin.py                    # 用户CRUD + 角色列表 + 审计日志   ✅
+└── services/
+    ├── auth_service.py             # bcrypt + JWT 生成/刷新 + 用户创建 ✅
+    └── opinion_service.py          # UP 数据隔离 + 短缓存结构          🔸 占位
 ```
+
+> **说明**：蓝色打印 ✅ 的文件已完成并可用；🔸 占位的文件等队友B提供 rt_* 和 opinion_* 表 DDL 后补全 SQL 查询。
+>
+> 默认 ADMIN 账号: `admin` / `admin123`
+> 管理库 `bilibili_mgmt` 完全由模块4.3掌控，不依赖队友模块。
 
 ---
 
-> **文档结束** — 本文档基于BRD V1.0和collector项目实际代码整理，版本 V2.0。
+> **文档结束** — 本文档基于BRD V1.0和collector项目实际代码整理，版本 V2.1。
 >
-> 模块4.1源码位置: `D:\study2\Bilibili\collector\`
+> 模块4.1+4.2源码位置: `collector/` (bilibili_crawler + bilibili-common + bilibili-spark + bilibili-generator)
+> 模块4.3源码位置: `backend/` (Flask API)
 >
 > 如有疑问请联系项目技术负责人。

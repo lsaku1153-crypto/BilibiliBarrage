@@ -76,6 +76,8 @@ object AppConfig {
   // ============================================================
   // Spark Streaming
   // ============================================================
+  lazy val SparkMaster: String =
+    get("spark.master", "local[*]")
   lazy val BatchIntervalMs: Long =
     getLong("spark.batch.interval.ms", 2000L)
   lazy val CheckpointDir: String =
@@ -109,7 +111,7 @@ object AppConfig {
   lazy val SentimentWindowDuration: Long =
     getLong("window.sentiment.duration", 30)
   lazy val SentimentSlideDuration: Long =
-    getLong("window.sentiment.slide", 5)
+    getLong("window.sentiment.slide", 6)
 
   lazy val HotwordsWindowDuration: Long =
     getLong("window.hotwords.duration", 10)

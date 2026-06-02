@@ -25,7 +25,7 @@ object WindowAggregator {
       }
   }
 
-  /** Stream B: 实时情感极性分布 — window(30s, slide 5s) */
+  /** Stream B: 实时情感极性分布 — window(30s, slide 4s) */
   def streamSentimentDist(enriched: DStream[EnrichedDanmaku]): DStream[SentimentDistResult] = {
     enriched
       .map(e => (e.danmaku.video_id, e))

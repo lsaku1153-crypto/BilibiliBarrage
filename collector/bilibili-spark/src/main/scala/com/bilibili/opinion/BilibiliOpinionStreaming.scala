@@ -65,6 +65,7 @@ object BilibiliOpinionStreaming {
     // ==========================================
     val conf = new SparkConf()
       .setAppName("BilibiliOpinionStreaming")
+      .setMaster(AppConfig.SparkMaster)
       .set("spark.serializer", "org.apache.spark.serializer.KryoSerializer")
       .set("spark.streaming.kafka.maxRatePerPartition",
            AppConfig.MaxRatePerPartition.toString)

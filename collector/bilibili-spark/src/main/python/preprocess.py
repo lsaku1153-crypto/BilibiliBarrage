@@ -90,6 +90,8 @@ def is_meaningful(text: str, min_length: int = 2) -> bool:
     """判断清洗后的文本是否有实际语义内容"""
     if not text or len(text) < min_length:
         return False
-    # 去除标点数字后的纯文本长度
-    stripped = re.sub(r'[\p{P}\s\d]', '', text, flags=re.UNICODE)
+    # 去除标点数字后的纯文本长度 (Python re不支持\p{P}，用unicodedata过滤P类别)
+    stripped = ''.join(c for c in text
+                       if not c.isdigit() and not c.isspace()
+                       and unicodedata.category(c)[0] != 'P')
     return len(stripped) >= min_length

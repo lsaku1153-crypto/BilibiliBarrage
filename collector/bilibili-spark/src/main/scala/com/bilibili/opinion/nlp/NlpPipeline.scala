@@ -86,7 +86,7 @@ object NlpPipeline {
                 val dmOpt = writeQueue.poll(5, TimeUnit.SECONDS)
                 dmOpt match {
                   case Some(dm) => nextResult = EnrichedDanmaku(dm, nlp)
-                  case null => ()
+                  case _ => () // None (队列为空) or null (poll超时)
                 }
               case None => advance()
             }

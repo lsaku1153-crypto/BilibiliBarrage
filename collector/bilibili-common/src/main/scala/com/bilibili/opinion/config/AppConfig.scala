@@ -191,7 +191,7 @@ object AppConfig {
     getInt("mysql.batch.size", 500)
 
   lazy val MysqlUrl: String =
-    s"jdbc:mysql://${MysqlHost}:${MysqlPort}/${MysqlDatabase}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8mb4"
+    s"jdbc:mysql://${MysqlHost}:${MysqlPort}/${MysqlDatabase}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8"
 
   // ============================================================
   // Text Preprocessing

@@ -79,7 +79,8 @@ object LocalTestGenerator {
     println(s"Output: $outputFile")
     println()
 
-    val writer = new PrintWriter(new FileWriter(outputFile))
+    val writer = new PrintWriter(
+      new java.io.OutputStreamWriter(new java.io.FileOutputStream(outputFile), "UTF-8"))
     try {
       for (i <- 1 to count) {
         val dm = generateDanmaku()

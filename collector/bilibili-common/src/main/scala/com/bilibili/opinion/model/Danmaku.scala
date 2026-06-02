@@ -49,11 +49,11 @@ object Danmaku {
 
   /** 发送给Python NLP Worker的精简JSON (只传必要字段,减少序列化开销) */
   def toNlpInputJson(dm: Danmaku): String = {
-    s"""{"danmaku_id":"${dm.danmaku_id}","video_id":"${dm.video_id}",""" +
-    s""""video_partition":"${dm.video_partition}","up_id":${dm.up_id},""" +
-    s""""up_name":"${dm.up_name}","danmaku_text":"${escapeJson(dm.danmaku_text)}",""" +
-    s""""video_time":${dm.video_time},"send_timestamp":"${dm.send_timestamp}",""" +
-    s""""sender_uid_hash":"${dm.sender_uid_hash}","sender_level":${dm.sender_level.getOrElse(0)},""" +
+    s"""{"danmaku_id":"${escapeJson(dm.danmaku_id)}","video_id":"${escapeJson(dm.video_id)}",""" +
+    s""""video_partition":"${escapeJson(dm.video_partition)}","up_id":${dm.up_id},""" +
+    s""""up_name":"${escapeJson(dm.up_name)}","danmaku_text":"${escapeJson(dm.danmaku_text)}",""" +
+    s""""video_time":${dm.video_time},"send_timestamp":"${escapeJson(dm.send_timestamp)}",""" +
+    s""""sender_uid_hash":"${escapeJson(dm.sender_uid_hash)}","sender_level":${dm.sender_level.getOrElse(0)},""" +
     s""""danmaku_pool":${dm.danmaku_pool}}"""
   }
 

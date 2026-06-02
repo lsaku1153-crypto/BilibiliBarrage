@@ -24,7 +24,7 @@
 2. JWT 认证 + RBAC 鉴权
 3. 返回 JSON 给前端 + WebSocket 推送报警
 
-### 开发进度 (最后更新: 2026-06-01)
+### 开发进度 (最后更新: 2026-06-02)
 
 #### 模块 4.3 后端 API — 已完成
 
@@ -42,6 +42,8 @@
 | `services/auth_service.py` | ✅ 完成 | bcrypt + JWT 生成/刷新 + 用户创建 |
 | `services/opinion_service.py` | ✅ 完成 | ~450行: 16个查询方法 + UP隔离 + sort_by白名单 + 2秒短缓存 + 分页 |
 | `init_mgmt_db.sql` | ✅ 完成 | 管理库完整 DDL + 初始数据 |
+| `init_opinion_db.sql` | ✅ 完成 | 所有实时表+离线表 DDL + Mock测试数据 |
+| `smoke_test.py` | ✅ 完成 | Flask + MySQL 连通性冒烟测试脚本 |
 | `requirements.txt` | ✅ 完成 | Flask 2.3 + gevent + DBUtils + bcrypt |
 | `模块CD接口文档.md` | ✅ 完成 | 25个API端点完整规范，含请求/响应示例和前端用法 |
 
@@ -51,6 +53,7 @@
 - 管理库 `bilibili_mgmt` 完全由模块4.3掌控
 - 实时/离线表 DDL 已从队友获取，SQL 查询全部补全
 - 语法验证: 5/5 Python 文件通过 `ast.parse`，16/16 导入链路一致
+- 全链路 Smoke Test 通过: Flask 启动 → 三库连接池 → JWT 登录 → 16 端点数据查询
 
 #### 队友模块（已拉取 + 编译验证）
 
@@ -68,19 +71,46 @@
 | Java | 1.8.0_371 | `D:\Programming_Data\JAVA\JDK` | ✅ |
 | Scala | 2.13.10 | `D:\OSTEST\scala` | ✅ |
 | Maven | 3.6.3 | `D:\Maven` | ✅ (已修复) |
-| Spark | 3.3.1 | `D:\OSTEST\spark\spark-3.3.1-bin-hadoop3-scala2.13` | ⚠️ 已安装，缺 Kafka/MySQL 无法联调 |
+| Spark | 3.3.1 | `D:\OSTEST\spark\spark-3.3.1-bin-hadoop3-scala2.13` | ⚠️ 已安装，缺 Kafka 无法联调 |
 | Kafka | — | — | ❌ 未安装 |
-| MySQL | — | — | ❌ 未安装 |
-| Python | — | 仅 Windows Store 存根 | ❌ 未安装 (NLP 需要 jieba+snownlp) |
+| MySQL | 8.0.32 | `D:\MySQL`, 服务名 MySQL80 | ✅ root / asd1596929920 |
+| Python | 3.11.4 | `C:\Users\81376\AppData\Local\Programs\Python\Python311\` | ✅ (注意: PATH 中 WindowsApps 存根优先级更高，须用绝对路径) |
 
 #### 已修复的问题
 
 1. **Maven 启动失败** — `D:\Maven\boot\` 下存在重复的 `plexus-classworlds-2.6.0.jar` 和 `2.8.0.jar`，glob 匹配到多个导致 classpath 错误。已移除 2.8.0。
 2. **maven-assembly-plugin 打包失败** — 根 `pom.xml` 中 plugin 配置被整体注释，已补回 `descriptorRefs` 配置。已推送至 GitHub (`f2c9a91`)。
+3. **Flask 登录 bcrypt 哈希不匹配 (2026-06-02)** — `init_mgmt_db.sql` 中预置的 bcrypt hash 与实际 bcrypt 版本不兼容，且通过 PowerShell `mysql -e "UPDATE ..."` 写入时 `$` 符号被解析为变量导致 hash 被截断。解决方案: 用 Python 脚本直连 MySQL 写入 bcrypt hash，`smoke_test.py` 启动时自动刷新。
 
 #### 新增测试工具
 
 - `collector/bilibili-generator/src/test/scala/.../LocalTestGenerator.scala` — 无需 Kafka，直接输出弹幕 JSONL 到本地文件，用于验证生成逻辑。用法：`java -cp <fat-jar> com.bilibili.opinion.generator.LocalTestGenerator --count 100 --output test.jsonl`
+
+#### 本地 MySQL 数据库 (2026-06-02 搭建完成)
+
+| 数据库 | 用途 | 表数 | 数据 |
+|---|---|---|---|
+| `bilibili_mgmt` | RBAC 管理库 (模块4.3独占) | 6 张 (users/roles/permissions/user_roles/role_permissions/audit_logs) | 1 admin + 4角色 + 6权限 |
+| `bilibili_opinion` | 实时+离线数据 (读队友) | 15 张 (6实时+9离线) | 3~10 条 Mock 数据/表 |
+
+- 初始化脚本: `backend/init_mgmt_db.sql` + `backend/init_opinion_db.sql`
+- 默认账号: `admin` / `admin123`
+- MySQL 连接: `localhost:3306`, root / asd1596929920
+
+#### Flask 启动与测试命令
+
+```powershell
+# 启动 (注意: 必须用绝对路径, WindowsApps 存根不可用)
+cd D:\nodejs\project\Bilibili\backend
+$env:FLASK_APP = "app:create_app"
+& "C:\Users\81376\AppData\Local\Programs\Python\Python311\python.exe" -m flask run --host=0.0.0.0 --port=5000
+
+# 冒烟测试
+& "C:\Users\81376\AppData\Local\Programs\Python\Python311\python.exe" smoke_test.py
+
+# 测试登录
+curl -X POST http://127.0.0.1:5000/api/v1/auth/login -H "Content-Type: application/json" -d '{"username":"admin","password":"admin123"}'
+```
 
 ### 模块目录结构
 
@@ -91,6 +121,8 @@ backend/
 ├── db.py                     # DBUtils 连接池 (三库) ✅
 ├── decorators.py             # require_auth、require_permission 装饰器 ✅
 ├── init_mgmt_db.sql          # 管理库 DDL + 初始数据 ✅
+├── init_opinion_db.sql       # 实时+离线表 DDL + Mock数据 ✅
+├── smoke_test.py             # Flask+MySQL 连通性冒烟测试 ✅
 ├── requirements.txt          # Python 依赖 ✅
 ├── 模块CD接口文档.md          # 25个API端点完整规范 ✅
 ├── blueprints/

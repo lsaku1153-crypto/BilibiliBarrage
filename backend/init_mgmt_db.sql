@@ -92,9 +92,10 @@ SELECT r.id, p.id FROM roles r, permissions p
 WHERE r.name = 'AUDITOR' AND p.code IN ('user:read', 'role:read', 'audit:read');
 
 -- 默认 ADMIN 账号: 用户名 admin, 密码 admin123
--- bcrypt hash of 'admin123'
+-- 注意: bcrypt hash 由 init 时 Python 脚本动态生成, 此处为占位符
+-- smoke_test.py 执行时会自动刷新正确的 hash
 INSERT INTO users (username, password_hash) VALUES
-    ('admin', '$2b$12$LJ3m4ys3LkBCVxJGqOjPkuYVOYpGOKcFmE.qLZNiNMxDGz3JcTSp6');
+    ('admin', '$2b$12$PLACEHOLDER_WILL_BE_UPDATED_BY_SMOKE_TEST');
 
 INSERT INTO user_roles (user_id, role_id)
 SELECT u.id, r.id FROM users u, roles r WHERE u.username = 'admin' AND r.name = 'ADMIN';

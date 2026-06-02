@@ -20,7 +20,7 @@ class Config:
     DB_HOST = os.getenv('DB_HOST', 'localhost')
     DB_PORT = int(os.getenv('DB_PORT', '3306'))
     DB_USER = os.getenv('DB_USER', 'root')
-    DB_PASSWORD = os.getenv('DB_PASSWORD', '')
+    DB_PASSWORD = os.getenv('DB_PASSWORD', 'asd1596929920')
     DB_CHARSET = 'utf8mb4'
 
     # 三个数据库（默认指向同一实例, 可通过环境变量拆分）

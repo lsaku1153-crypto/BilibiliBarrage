@@ -29,8 +29,8 @@ class CrawlerConfig:
     # --- Kafka ---
     kafka_bootstrap_servers: str = _env("KAFKA_BOOTSTRAP_SERVERS", "192.168.88.134:9092")
     kafka_topic_raw: str = _env("KAFKA_TOPIC_RAW", "bilibili.danmaku.raw")
-    kafka_acks: str = _env("KAFKA_ACKS", "1")
-    kafka_compression: str = _env("KAFKA_COMPRESSION", "snappy")
+    kafka_acks: int = _env_int("KAFKA_ACKS", 1)  # 0, 1, or -1 (all)
+    kafka_compression: str = _env("KAFKA_COMPRESSION", "gzip")
     kafka_batch_size: int = _env_int("KAFKA_BATCH_SIZE", 16384)
     kafka_linger_ms: int = _env_int("KAFKA_LINGER_MS", 5)
 

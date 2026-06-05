@@ -13,7 +13,7 @@ import requests
 from requests.adapters import HTTPAdapter
 from urllib3.util.retry import Retry
 
-from .config import CrawlerConfig
+from config import CrawlerConfig
 
 logger = logging.getLogger("bilibili-crawler.api")
 
@@ -21,7 +21,7 @@ logger = logging.getLogger("bilibili-crawler.api")
 _BASE_HEADERS = {
     "Accept": "application/json, text/plain, */*",
     "Accept-Language": "zh-CN,zh;q=0.9,en;q=0.8",
-    "Accept-Encoding": "gzip, deflate, br",
+    "Accept-Encoding": "gzip, deflate",
     "Referer": "https://www.bilibili.com/",
     "Origin": "https://www.bilibili.com",
     "Connection": "keep-alive",

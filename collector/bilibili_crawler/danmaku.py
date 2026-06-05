@@ -31,8 +31,8 @@ except ImportError:
     def _parse_xml(text: bytes) -> ET.Element:
         return ET.fromstring(text)
 
-from .api_client import BilibiliApiClient
-from .utils import ts_to_iso, now_iso, sha256_hash, is_valid_bv
+from api_client import BilibiliApiClient
+from utils import ts_to_iso, now_iso, sha256_hash, is_valid_bv
 
 logger = logging.getLogger("bilibili-crawler.danmaku")
 

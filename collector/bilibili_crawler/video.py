@@ -4,9 +4,9 @@
 import logging
 from typing import Optional
 
-from .api_client import BilibiliApiClient
-from .partition_map import partition_name, partition_rid
-from .utils import is_valid_bv
+from api_client import BilibiliApiClient
+from partition_map import partition_name, partition_rid
+from utils import is_valid_bv
 
 logger = logging.getLogger("bilibili-crawler.video")
 

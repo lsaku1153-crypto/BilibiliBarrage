@@ -12,7 +12,7 @@ try:
 except ImportError:
     HAS_KAFKA = False
 
-from .config import CrawlerConfig
+from config import CrawlerConfig
 
 logger = logging.getLogger("bilibili-crawler.kafka")
 
@@ -27,6 +27,7 @@ class KafkaWriter:
         self._topic = config.kafka_topic_raw
         self._producer = KafkaProducer(
             bootstrap_servers=config.kafka_bootstrap_servers,
+            api_version=(2, 5, 0),
             acks=config.kafka_acks,
             compression_type=config.kafka_compression,
             batch_size=config.kafka_batch_size,

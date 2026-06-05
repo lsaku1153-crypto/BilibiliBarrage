@@ -30,13 +30,13 @@ import sys
 import time
 from typing import Optional
 
-from .config import CrawlerConfig
-from .api_client import BilibiliApiClient
-from .video import VideoFetcher
-from .danmaku import DanmakuFetcher
-from .kafka_writer import KafkaWriter
-from .partition_map import partition_rid
-from .utils import format_rate, is_valid_bv
+from config import CrawlerConfig
+from api_client import BilibiliApiClient
+from video import VideoFetcher
+from danmaku import DanmakuFetcher
+from kafka_writer import KafkaWriter
+from partition_map import partition_rid
+from utils import format_rate, is_valid_bv
 
 logger = logging.getLogger("bilibili-crawler")
 
@@ -45,6 +45,9 @@ def setup_logging(verbose: bool = False):
     level = logging.DEBUG if verbose else logging.INFO
     fmt = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     logging.basicConfig(level=level, format=fmt, datefmt="%H:%M:%S")
+    # Windows GBK console can't print emoji/CJK ext chars; force UTF-8 for stdout
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def load_bv_list(path: str) -> list[str]:
@@ -79,7 +82,8 @@ def crawl_single(
     count = 0
     for json_str in danmaku_fetcher.fetch_iter(video_info.cid, video_info):
         if dry_run:
-            print(json_str)
+            sys.stdout.buffer.write((json_str + "\n").encode("utf-8"))
+            sys.stdout.buffer.flush()
         elif kafka is not None:
             kafka.send(video_info.bvid, json_str)
         count += 1

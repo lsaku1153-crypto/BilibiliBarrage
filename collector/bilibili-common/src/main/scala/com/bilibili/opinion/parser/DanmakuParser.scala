@@ -8,12 +8,38 @@ import com.bilibili.opinion.model.Danmaku
  */
 object DanmakuParser {
 
+  private var parseAttempts = 0L
+  private var parseSuccesses = 0L
+  private var validateFailures = 0L
+
   /**
    * 解析JSON字符串为Danmaku对象
    * @return None if parsing fails or validation fails
    */
   def parse(json: String): Option[Danmaku] = {
-    Danmaku.fromJson(json).filter(validate)
+    parseAttempts += 1
+    if (parseAttempts <= 3) {
+      System.err.println(s"[DanmakuParser DEBUG] Raw JSON #$parseAttempts (first 300 chars): ${json.take(300)}")
+    }
+    val result = Danmaku.fromJson(json)
+    result match {
+      case Some(dm) =>
+        parseSuccesses += 1
+        if (!validate(dm)) {
+          validateFailures += 1
+          if (validateFailures <= 3) {
+            System.err.println(s"[DanmakuParser DEBUG] Validate failed: mode=${dm.danmaku_mode} pool=${dm.danmaku_pool} up_id=${dm.up_id} textLen=${dm.danmaku_text.length} uidHashEmpty=${dm.sender_uid_hash.isEmpty} videoId=${dm.video_id}")
+          }
+        }
+      case None =>
+        if (parseAttempts <= 3) {
+          System.err.println(s"[DanmakuParser DEBUG] JSON parse failed for #$parseAttempts")
+        }
+    }
+    if (parseAttempts % 100 == 0) {
+      System.err.println(s"[DanmakuParser STATS] attempts=$parseAttempts successes=$parseSuccesses validateFailures=$validateFailures")
+    }
+    result.filter(validate)
   }
 
   /**

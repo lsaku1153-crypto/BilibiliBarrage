@@ -115,11 +115,11 @@ def raw_to_danmaku_json(raw: dict, video_info) -> Optional[str]:
             "send_timestamp": ts_to_iso(raw["ctime"]) if raw["ctime"] > 0 else now_iso(),
             "sender_uid": 0,  # B站API不返回原始uid
             "sender_uid_hash": sender_uid_hash,
-            "sender_is_vip": None,
-            "sender_level": None,
             "danmaku_pool": raw["pool"],
             "collect_timestamp": now_iso(),
         }
+        # 移除值为 None 的字段 (避免 Jackson DefaultScalaModule 的 null→Option 反序列化问题)
+        dm = {k: v for k, v in dm.items() if v is not None}
         return json.dumps(dm, ensure_ascii=False)
     except Exception:
         logger.debug("Failed to serialize danmaku: %s", raw.get("row_id", "?"))

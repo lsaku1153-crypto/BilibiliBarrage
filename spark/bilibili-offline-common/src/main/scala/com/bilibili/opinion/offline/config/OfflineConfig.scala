@@ -41,7 +41,7 @@ object OfflineConfig {
   lazy val MysqlPassword: String = get("mysql.password", "")
 
   lazy val MysqlUrl: String =
-    s"jdbc:mysql://${MysqlHost}:${MysqlPort}/${MysqlDatabase}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=utf8mb4"
+    s"jdbc:mysql://${MysqlHost}:${MysqlPort}/${MysqlDatabase}?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC&characterEncoding=UTF-8"
 
   // ============================================================
   // Kafka

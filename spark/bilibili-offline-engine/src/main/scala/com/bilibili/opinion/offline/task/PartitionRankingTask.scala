@@ -1,7 +1,6 @@
 package com.bilibili.opinion.offline.task
 
 import com.bilibili.opinion.offline.config.OfflineConfig
-import com.bilibili.opinion.offline.model.PartitionRankingDaily
 import com.bilibili.opinion.offline.util.MySQLWriter
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
@@ -11,6 +10,7 @@ import org.apache.spark.sql.functions._
  * 数据源: opinion_trend_history (本任务前置依赖)
  * 输出表: partition_ranking_daily
  * 评分公式: 满意度×0.4 + DPM增长率×0.3 + 弹幕质量×0.3
+ * 注意: opinion_trend_history 没有 aggressive_ratio，取 0 代替
  */
 class PartitionRankingTask(spark: SparkSession, statDate: String)
   extends OfflineTask(spark, statDate) {
@@ -35,8 +35,7 @@ class PartitionRankingTask(spark: SparkSession, statDate: String)
         avg("dpm_daily_avg").as("avg_dpm"),
         avg("positive_ratio").as("positive_ratio"),
         avg("negative_ratio").as("negative_ratio"),
-        avg("sentiment_index").as("avg_satisfaction"),
-        avg("aggressive_ratio").as("aggressive_ratio")
+        avg("sentiment_index").as("avg_satisfaction")
       )
 
     val topKeywords = todayTrend
@@ -76,22 +75,22 @@ class PartitionRankingTask(spark: SparkSession, statDate: String)
     val result = withRank
       .join(topKeywords, Seq("video_partition"), "left")
       .select(
-        lit(statDate).as("statDate"),
-        col("video_partition").as("videoPartition"),
-        col("active_video_count").cast("int").as("activeVideoCount"),
-        col("total_danmaku").cast("int").as("totalDanmaku"),
-        round(col("avg_dpm"), 2).as("avgDpm"),
-        round(col("positive_ratio"), 4).as("positiveRatio"),
-        round(col("negative_ratio"), 4).as("negativeRatio"),
-        round(col("aggressive_ratio"), 4).as("aggressiveRatio"),
-        col("health_score").cast("double").as("healthScore"),
-        col("health_rank").cast("int").as("healthRank"),
-        col("quality_score").cast("double").as("qualityScore"),
-        col("dpm_growth_pct").as("dpmGrowthPct"),
-        col("top_keywords").as("topKeywords"),
-        col("health_trend").as("healthTrend")
-      ).as[PartitionRankingDaily]
+        lit(statDate).as("stat_date"),
+        col("video_partition"),
+        col("active_video_count").cast("int"),
+        col("total_danmaku").cast("int"),
+        round(col("avg_dpm"), 2).as("avg_dpm"),
+        round(col("positive_ratio"), 4).as("positive_ratio"),
+        round(col("negative_ratio"), 4).as("negative_ratio"),
+        lit(0.0000).as("aggressive_ratio"),
+        col("health_score"),
+        col("health_rank").cast("int"),
+        col("quality_score"),
+        col("dpm_growth_pct"),
+        col("top_keywords"),
+        col("health_trend")
+      )
 
-    MySQLWriter.write(result.toDF(), "partition_ranking_daily", statDate)
+    MySQLWriter.write(result, "partition_ranking_daily", statDate)
   }
 }

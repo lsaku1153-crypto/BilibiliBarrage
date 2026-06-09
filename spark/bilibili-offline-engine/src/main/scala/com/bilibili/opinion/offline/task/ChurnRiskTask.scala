@@ -1,7 +1,6 @@
 package com.bilibili.opinion.offline.task
 
 import com.bilibili.opinion.offline.config.OfflineConfig
-import com.bilibili.opinion.offline.model.UpChurnRisk
 import com.bilibili.opinion.offline.util.MySQLWriter
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
@@ -63,23 +62,23 @@ class ChurnRiskTask(spark: SparkSession, statDate: String)
     val result = joined
       .filter(col("risk_level") =!= "NONE")
       .select(
-        lit(statDate).as("statDate"),
-        col("up_id").as("upId"),
-        col("up_name").as("upName"),
-        col("health_score").cast("double").as("currentHealth"),
-        col("health_7d_ago").as("health7dAgo"),
-        col("health_drop_pct").cast("double").as("healthDropPct"),
-        col("dpm_daily_avg").cast("double").as("currentDpmAvg"),
-        col("dpm_7d_ago").as("dpm7dAgo"),
-        col("dpm_drop_pct").cast("double").as("dpmDropPct"),
-        round(col("negative_ratio"), 4).as("negativeRatioNow"),
-        round(col("aggressive_ratio"), 4).as("aggressiveRatioNow"),
-        col("risk_level").as("riskLevel"),
-        col("risk_factors").as("riskFactors"),
-        col("recommended_action").as("recommendedAction"),
-        lit(0).as("isNotified")
-      ).as[UpChurnRisk]
+        lit(statDate).as("stat_date"),
+        col("up_id"),
+        col("up_name"),
+        col("health_score").as("current_health"),
+        col("health_7d_ago"),
+        col("health_drop_pct"),
+        col("dpm_daily_avg").as("current_dpm_avg"),
+        col("dpm_7d_ago"),
+        col("dpm_drop_pct"),
+        round(col("negative_ratio"), 4).as("negative_ratio_now"),
+        round(col("aggressive_ratio"), 4).as("aggressive_ratio_now"),
+        col("risk_level"),
+        col("risk_factors"),
+        col("recommended_action"),
+        lit(0).as("is_notified")
+      )
 
-    MySQLWriter.write(result.toDF(), "up_churn_risk", statDate)
+    MySQLWriter.write(result, "up_churn_risk", statDate)
   }
 }

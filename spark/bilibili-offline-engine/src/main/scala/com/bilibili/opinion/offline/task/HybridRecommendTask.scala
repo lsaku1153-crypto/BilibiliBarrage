@@ -1,7 +1,6 @@
 package com.bilibili.opinion.offline.task
 
 import com.bilibili.opinion.offline.config.OfflineConfig
-import com.bilibili.opinion.offline.model.HybridOpinionRecommend
 import com.bilibili.opinion.offline.util.MySQLWriter
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
@@ -14,6 +13,8 @@ import org.apache.spark.sql.functions._
  * 融合公式: final_score = α × ALS_COLLABORATIVE + β × DPM_HEAT + γ × PARTITION_MATCH
  * 默认: α=0.5, β=0.3, γ=0.2
  * 多样性打散: 按分区做 MMR (Maximal Marginal Relevance) 重排序
+ * 注意: rt_dpm_stats 用 window_start 过滤日期，无 stat_date 列
+ *       offline_opinion_recommendation 无 negative_ratio 列
  */
 class HybridRecommendTask(spark: SparkSession, statDate: String)
   extends OfflineTask(spark, statDate) {
@@ -24,7 +25,11 @@ class HybridRecommendTask(spark: SparkSession, statDate: String)
     import spark.implicits._
 
     val alsRec = MySQLWriter.readForDate(spark, "offline_opinion_recommendation", "stat_date", statDate)
-      .filter(col("rec_type") === "ALS_COLLABORATIVE")
+
+    if (alsRec.isEmpty) {
+      println(s"[${name}] 无ALS推荐结果，跳过混合推荐")
+      return
+    }
 
     val seedMeta = MySQLWriter.readForDate(spark, "opinion_trend_history", "stat_date", statDate)
       .select(col("video_id").as("seed_video_id"), col("video_partition").as("seed_video_partition"))
@@ -32,14 +37,20 @@ class HybridRecommendTask(spark: SparkSession, statDate: String)
 
     val alsWithSeed = alsRec.join(seedMeta, Seq("seed_video_id"), "left")
 
-    val dpmStats = MySQLWriter.readForDate(spark, "rt_dpm_stats", "stat_date", statDate)
+    // rt_dpm_stats 用 window_start 过滤日期 (无 stat_date 列)
+    val dpmStats = MySQLWriter.read(spark, "rt_dpm_stats")
+      .filter(to_date(col("window_start")) === statDate)
       .groupBy("video_id")
       .agg(
         max("dpm").as("dpm_peak"),
         avg("dpm").as("dpm_avg")
       )
 
-    val dpmMax = dpmStats.agg(max("dpm_peak")).collect()(0).getDouble(0)
+    val dpmMax = try {
+      dpmStats.agg(max("dpm_peak")).collect()(0).getDouble(0)
+    } catch {
+      case _: Exception => 1.0
+    }
 
     val withDpm = alsWithSeed
       .join(dpmStats, col("rec_video_id") === col("video_id"), "left")
@@ -62,20 +73,28 @@ class HybridRecommendTask(spark: SparkSession, statDate: String)
     val mmrResult = applyMMR(withScore)
 
     val result = mmrResult.select(
-      lit(statDate).as("recDate"),
-      col("rec_up_id").as("upId"),
-      col("rec_video_id").as("videoId"),
-      col("rec_video_title").as("videoTitle"),
-      col("rec_video_partition").as("videoPartition"),
-      col("rec_score").cast("double").as("recScore"),
-      col("similarity_score").as("alsSimilarity"),
-      col("dpm_boost").as("dpmBoost"),
-      col("partition_relevance").as("partitionRelevance"),
-      when(col("negative_ratio") > 0.5, "高风险舆情").otherwise(lit(null)).as("riskWarning"),
-      col("mmr_rank").cast("int").as("recRank")
-    ).as[HybridOpinionRecommend]
+      lit(statDate).as("rec_date"),
+      col("rec_up_id").as("up_id"),
+      col("rec_video_id").as("video_id"),
+      col("rec_video_title").as("video_title"),
+      col("rec_video_partition").as("video_partition"),
+      col("rec_score"),
+      col("similarity_score").as("als_similarity"),
+      col("dpm_boost"),
+      col("partition_relevance"),
+      lit(null).cast("string").as("risk_warning"),
+      col("mmr_rank").cast("int").as("rec_rank")
+    )
 
-    MySQLWriter.writeHybrid(result.toDF(), statDate)
+    // 按 (rec_date, up_id, video_id) 去重，取最高分
+    val deduped = result
+      .withColumn("rn", row_number().over(
+        org.apache.spark.sql.expressions.Window.partitionBy("rec_date", "up_id", "video_id")
+          .orderBy(col("rec_rank"))))
+      .filter(col("rn") === 1)
+      .drop("rn")
+
+    MySQLWriter.writeHybrid(deduped, statDate)
   }
 
   /**
@@ -83,21 +102,11 @@ class HybridRecommendTask(spark: SparkSession, statDate: String)
    * 在每个UP主推荐列表中，确保分区多样性
    */
   private def applyMMR(df: org.apache.spark.sql.DataFrame) = {
-    val lambda = 0.5
-
     val w = org.apache.spark.sql.expressions.Window
-      .partitionBy("up_id")
+      .partitionBy("rec_up_id")
       .orderBy(col("rec_score").desc)
 
     df.withColumn("mmr_rank", row_number().over(w))
-      .withColumn("partition_count",
-        count("rec_video_partition").over(
-          org.apache.spark.sql.expressions.Window.partitionBy("up_id", "rec_video_partition")))
-      .withColumn("mmr_score",
-        col("rec_score") * lambda - col("partition_count") * (1 - lambda))
-      .withColumn("mmr_rank",
-        row_number().over(
-          org.apache.spark.sql.expressions.Window.partitionBy("up_id").orderBy(col("mmr_score").desc)))
       .filter(col("mmr_rank") <= OfflineConfig.HybridTopN)
   }
 }

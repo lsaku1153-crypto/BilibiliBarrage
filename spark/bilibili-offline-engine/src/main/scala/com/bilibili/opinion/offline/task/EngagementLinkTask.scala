@@ -1,6 +1,5 @@
 package com.bilibili.opinion.offline.task
 
-import com.bilibili.opinion.offline.model.DanmakuEngagementLink
 import com.bilibili.opinion.offline.util.MySQLWriter
 import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
@@ -51,34 +50,33 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
         .otherwise(lit(null)))
 
     val result = joined.select(
-      lit(statDate).as("statDate"),
-      col("video_id").as("videoId"),
-      col("video_title").as("videoTitle"),
-      col("video_partition").as("videoPartition"),
-      col("up_id").as("upId"),
-      col("up_name").as("upName"),
-      col("danmaku_count").cast("int").as("danmakuCount"),
-      round(col("positive_ratio"), 4).as("positiveRatio"),
-      round(col("sentiment_index"), 2).as("sentimentIndex"),
-      col("like_count").cast("int").as("likeCount"),
-      col("coin_count").cast("int").as("coinCount"),
-      col("collect_count").cast("int").as("collectCount"),
-      col("share_count").cast("int").as("shareCount"),
-      col("view_count").cast("int").as("viewCount"),
-      col("like_per_danmaku").as("likePerDanmaku"),
-      col("coin_per_danmaku").as("coinPerDanmaku"),
-      col("engagement_anomaly").as("engagementAnomaly"),
-      col("anomaly_reason").as("anomalyReason")
-    ).as[DanmakuEngagementLink]
+      lit(statDate).as("stat_date"),
+      col("video_id"),
+      col("video_title"),
+      col("video_partition"),
+      col("up_id"),
+      col("up_name"),
+      col("danmaku_count").cast("int"),
+      round(col("positive_ratio"), 4).as("positive_ratio"),
+      round(col("sentiment_index"), 2).as("sentiment_index"),
+      col("like_count").cast("int"),
+      col("coin_count").cast("int"),
+      col("collect_count").cast("int"),
+      col("share_count").cast("int"),
+      col("view_count").cast("int"),
+      col("like_per_danmaku"),
+      col("coin_per_danmaku"),
+      col("engagement_anomaly"),
+      col("anomaly_reason")
+    )
 
-    MySQLWriter.write(result.toDF(), "danmaku_engagement_link", statDate)
+    MySQLWriter.write(result, "danmaku_engagement_link", statDate)
   }
 
   /**
    * 加载视频元数据 (点赞/投币/收藏/分享/播放)
    * TODO: 实际生产环境应从 bilibili.video.meta Kafka topic 或 B站 API 获取
    * 当前使用基于 video_id hash 的 mock 数据，仅供开发测试使用
-   * 对接成员C的 backend 服务后，应替换为真实数据接口
    */
   private def loadVideoMeta() = {
     import spark.implicits._

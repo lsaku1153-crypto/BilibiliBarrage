@@ -1,6 +1,5 @@
 package com.bilibili.opinion.offline.task
 
-import com.bilibili.opinion.offline.model.OpinionTrendHistory
 import com.bilibili.opinion.offline.util.MySQLWriter
 import org.apache.spark.sql.{DataFrame, SparkSession}
 import org.apache.spark.sql.functions._
@@ -51,25 +50,24 @@ class OpinionTrendTask(spark: SparkSession, statDate: String)
       .join(trend7d, Seq("video_id"), "left")
       .join(trend30d, Seq("video_id"), "left")
       .select(
-        lit(statDate).as("statDate"),
-        col("video_id").as("videoId"),
-        col("video_title").as("videoTitle"),
-        col("video_partition").as("videoPartition"),
-        col("up_id").as("upId"),
-        col("up_name").as("upName"),
-        col("total_danmaku").cast("int").as("totalDanmaku"),
-        round(col("positive_ratio"), 4).as("positiveRatio"),
-        round(col("neutral_ratio"), 4).as("neutralRatio"),
-        round(col("negative_ratio"), 4).as("negativeRatio"),
-        round(col("sentiment_index"), 2).as("sentimentIndex"),
-        round(col("dpm_daily_avg"), 2).as("dpmDailyAvg"),
-        col("dpm_peak").cast("int").as("dpmPeak"),
-        col("trend_7d").as("trend7d"),
-        col("trend_30d").as("trend30d")
+        lit(statDate).as("stat_date"),
+        col("video_id"),
+        col("video_title"),
+        col("video_partition"),
+        col("up_id"),
+        col("up_name"),
+        col("total_danmaku"),
+        round(col("positive_ratio"), 4).as("positive_ratio"),
+        round(col("neutral_ratio"), 4).as("neutral_ratio"),
+        round(col("negative_ratio"), 4).as("negative_ratio"),
+        round(col("sentiment_index"), 2).as("sentiment_index"),
+        round(col("dpm_daily_avg"), 2).as("dpm_daily_avg"),
+        col("dpm_peak"),
+        col("trend_7d"),
+        col("trend_30d")
       )
-      .as[OpinionTrendHistory]
 
-    MySQLWriter.write(result.toDF(), "opinion_trend_history", statDate)
+    MySQLWriter.write(result, "opinion_trend_history", statDate)
   }
 
   private def loadTrendWindow(days: Int): DataFrame = {

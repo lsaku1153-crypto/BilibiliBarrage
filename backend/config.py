@@ -74,7 +74,7 @@ class Config:
     DB_HOST = os.getenv('DB_HOST', 'localhost')
     DB_PORT = int(os.getenv('DB_PORT', '3306'))
     DB_USER = os.getenv('DB_USER', 'root')
-    DB_PASSWORD = os.getenv('DB_PASSWORD', 'asd1596929920')
+    DB_PASSWORD = os.getenv('DB_PASSWORD', '123456')
 
     # 字符集统一为 utf8mb4（支持 emoji 等 4 字节 Unicode）
     DB_CHARSET = 'utf8mb4'

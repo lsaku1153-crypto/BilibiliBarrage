@@ -1,0 +1,441 @@
+/* ============================================================
+   B站弹幕舆情监控平台 — Bilibili Native Design System
+   品牌色: 粉 #FB7299 + 蓝 #23ADE5 | 轻奢明亮风
+   动画增强系统 (Galaxy-inspired)
+   ============================================================ */
+
+:root {
+  /* === Bilibili 品牌色 === */
+  --bili-pink: #FB7299;
+  --bili-pink-light: #FCD5E0;
+  --bili-pink-dim: rgba(251, 114, 153, 0.3);
+  --bili-blue: #23ADE5;
+  --bili-blue-light: #C9EEFB;
+  --bili-blue-dim: rgba(35, 173, 229, 0.3);
+
+  /* === 背景层级 === */
+  --bg-base: #F5F6FA;
+  --bg-surface: #FFFFFF;
+  --bg-elevated: rgba(255,255,255,0.85);
+  --bg-hover: rgba(251, 114, 153, 0.06);
+  --bg-glass: rgba(255,255,255,0.7);
+
+  /* === 文字 === */
+  --text-primary: #1A1A2E;
+  --text-secondary: #5A5A7A;
+  --text-muted: #9CA3AF;
+  --text-inverse: #FFFFFF;
+
+  /* === 情感色 === */
+  --sentiment-positive: #10B981;
+  --sentiment-neutral: #9CA3AF;
+  --sentiment-negative: #EF4444;
+  --sentiment-warning: #F59E0B;
+
+  /* === 边框与阴影 === */
+  --border-subtle: #E5E7EB;
+  --border-default: #D1D5DB;
+  --border-glow: rgba(251, 114, 153, 0.4);
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
+  --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.08);
+  --shadow-glow: 0 0 30px rgba(251, 114, 153, 0.15);
+  --shadow-glow-blue: 0 0 30px rgba(35, 173, 229, 0.15);
+
+  /* === 圆角 === */
+  --radius-sm: 8px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 28px;
+
+  /* === 告警 === */
+  --alarm-critical: #EF4444;
+  --alarm-high: #F59E0B;
+  --alarm-medium: #3B82F6;
+  --alarm-low: #9CA3AF;
+  /* === 布局 === */
+  --bg-panel: #FFFFFF;
+  --border-dim: rgba(0, 0, 0, 0.06);
+  --primary: #FB7299;
+}
+
+/* === Reset === */
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+
+html, body {
+  width: 100%; height: 100%; overflow: hidden;
+  font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Microsoft YaHei', 'Segoe UI', sans-serif;
+  background: var(--bg-base);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+}
+
+#app { width: 100%; height: 100%; }
+
+/* === 滚动条 === */
+::-webkit-scrollbar { width: 5px; height: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+
+/* === Element Plus 覆写 === */
+.el-menu {
+  background: var(--bg-surface) !important;
+  border-right: 1px solid var(--border-subtle) !important;
+}
+.el-menu-item, .el-sub-menu__title {
+  color: var(--text-secondary) !important;
+  margin: 2px 8px; border-radius: 10px; font-size: 13px;
+  &:hover { background: var(--bg-hover) !important; color: var(--bili-pink) !important; }
+}
+.el-menu-item.is-active {
+  background: linear-gradient(135deg, rgba(251,114,153,0.1), rgba(35,173,229,0.1)) !important;
+  color: var(--bili-pink) !important;
+  font-weight: 600;
+}
+.el-table {
+  --el-table-bg-color: var(--bg-surface);
+  --el-table-tr-bg-color: var(--bg-surface);
+  --el-table-header-bg-color: #F9FAFB;
+  --el-table-border-color: var(--border-subtle);
+  --el-table-text-color: var(--text-primary);
+  --el-table-header-text-color: var(--text-secondary);
+  --el-table-row-hover-bg-color: var(--bg-hover);
+  border-radius: var(--radius-md); overflow: hidden;
+}
+.el-input__wrapper {
+  background: #F9FAFB !important;
+  border: 1px solid var(--border-default) !important;
+  border-radius: 12px !important; box-shadow: none !important;
+  transition: all 0.3s;
+  &:hover { border-color: var(--bili-pink-dim) !important; }
+  &.is-focus {
+    border-color: var(--bili-pink) !important;
+    box-shadow: 0 0 0 3px rgba(251,114,153,0.1) !important;
+    background: #fff !important;
+  }
+}
+.el-input__inner { color: var(--text-primary) !important; }
+.el-button--primary {
+  --el-button-bg-color: var(--bili-pink);
+  --el-button-border-color: var(--bili-pink);
+  --el-button-hover-bg-color: #E8618A;
+  --el-button-hover-border-color: #E8618A;
+}
+
+/* === 卡片系统 === */
+.card {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease;
+  overflow: hidden;
+}
+.card:hover {
+  box-shadow: var(--shadow-md);
+  border-color: var(--border-default);
+}
+.card-glass {
+  background: var(--bg-glass);
+  backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255,255,255,0.6);
+  box-shadow: var(--shadow-sm);
+}
+
+/* === 渐变卡片（Bilibili粉蓝） === */
+.card-gradient {
+  background: linear-gradient(135deg, rgba(251,114,153,0.05), rgba(35,173,229,0.05));
+  border: 1px solid var(--border-subtle);
+}
+
+/* === 工具类 === */
+.value-up { color: var(--sentiment-positive); font-weight: 600; }
+.value-down { color: var(--sentiment-negative); font-weight: 600; }
+.metric-font {
+  font-family: 'JetBrains Mono', 'SF Mono', 'Fira Code', monospace;
+  font-weight: 600; letter-spacing: -0.5px;
+  font-variant-numeric: tabular-nums;
+}
+.gradient-text {
+  background: linear-gradient(135deg, var(--bili-pink), var(--bili-blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+/* === 背景装饰 === */
+.bg-dots {
+  background-image: radial-gradient(circle, #D1D5DB 0.5px, transparent 0.5px);
+  background-size: 24px 24px;
+}
+.bg-gradient-soft {
+  background:
+    radial-gradient(ellipse at 10% 20%, rgba(251,114,153,0.06) 0%, transparent 50%),
+    radial-gradient(ellipse at 90% 80%, rgba(35,173,229,0.06) 0%, transparent 50%),
+    var(--bg-base);
+}
+
+/* === 骨架屏 === */
+.skeleton {
+  background: linear-gradient(90deg, #E5E7EB 25%, #F3F4F6 50%, #E5E7EB 75%);
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s ease-in-out infinite;
+  border-radius: var(--radius-sm);
+}
+@keyframes skeleton-shimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+/* ============================================================
+   核心动画库
+   ============================================================ */
+@keyframes fade-in-up {
+  from { opacity: 0; transform: translateY(16px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes fade-in {
+  from { opacity: 0; } to { opacity: 1; }
+}
+@keyframes slide-in-right {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: translateX(0); }
+}
+@keyframes toast-in {
+  from { opacity: 0; transform: translateX(100%) scale(0.95); }
+  to { opacity: 1; transform: translateX(0) scale(1); }
+}
+@keyframes toast-out {
+  from { opacity: 1; transform: translateX(0) scale(1); }
+  to { opacity: 0; transform: translateX(100%) scale(0.95); }
+}
+@keyframes pulse-soft {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(251,114,153,0.3); }
+  50% { box-shadow: 0 0 0 12px rgba(251,114,153,0); }
+}
+@keyframes breathe {
+  0%, 100% { opacity: 0.5; }
+  50% { opacity: 1; }
+}
+@keyframes spin-slow {
+  to { transform: rotate(360deg); }
+}
+@keyframes count-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* === Galaxy-inspired: 流光边框 === */
+@keyframes border-beam-rotate {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.border-beam {
+  position: relative;
+  z-index: 0;
+  border-radius: var(--radius-lg);
+}
+.border-beam::before {
+  content: '';
+  position: absolute;
+  inset: -2px;
+  z-index: -1;
+  border-radius: inherit;
+  background: conic-gradient(from 0deg, transparent 40deg, var(--bili-pink), var(--bili-blue), transparent 140deg, var(--bili-blue), var(--bili-pink), transparent 220deg, var(--bili-pink), transparent 320deg);
+  animation: border-beam-rotate 4s linear infinite;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+}
+.border-beam.beam-active::before { opacity: 1; }
+
+/* === Galaxy-inspired: 扫描线 === */
+.scan-line-overlay {
+  position: fixed; inset: 0; pointer-events: none; z-index: 9999;
+  background: linear-gradient(to bottom, transparent 50%, rgba(0,0,0,0.015) 50%);
+  background-size: 100% 4px;
+  animation: scan-line-drift 8s linear infinite;
+}
+@keyframes scan-line-drift {
+  from { background-position: 0 0; }
+  to { background-position: 0 100px; }
+}
+
+/* === Galaxy-inspired: 粒子背景 === */
+@keyframes particle-drift {
+  0%, 100% { transform: translate(0, 0); opacity: 0.3; }
+  25% { transform: translate(10px, -8px); opacity: 0.5; }
+  50% { transform: translate(-5px, -16px); opacity: 0.2; }
+  75% { transform: translate(-10px, -4px); opacity: 0.4; }
+}
+.particles-container {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden;
+}
+.particle {
+  position: absolute; border-radius: 50%;
+  animation: particle-drift 6s ease-in-out infinite;
+}
+.particle:nth-child(1) { width:4px; height:4px; background:var(--bili-pink); top:15%; left:10%; animation-delay:0s; }
+.particle:nth-child(2) { width:3px; height:3px; background:var(--bili-blue); top:25%; left:85%; animation-delay:1s; }
+.particle:nth-child(3) { width:5px; height:5px; background:var(--bili-pink-dim); top:60%; left:20%; animation-delay:2s; }
+.particle:nth-child(4) { width:3px; height:3px; background:var(--sentiment-positive); top:70%; left:75%; animation-delay:3s; }
+.particle:nth-child(5) { width:4px; height:4px; background:var(--bili-blue-dim); top:40%; left:50%; animation-delay:4s; }
+.particle:nth-child(6) { width:2px; height:2px; background:var(--bili-pink-light); top:80%; left:35%; animation-delay:5s; }
+
+/* === Galaxy-inspired: 卡牌微光扫过 === */
+@keyframes card-shimmer {
+  0% { left: -100%; }
+  100% { left: 200%; }
+}
+.card-shimmer {
+  position: relative; overflow: hidden;
+}
+.card-shimmer::after {
+  content: '';
+  position: absolute; top: 0; left: -100%;
+  width: 60%; height: 100%;
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,0.3), transparent);
+  transform: skewX(-20deg);
+  animation: card-shimmer 3s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* === Galaxy-inspired: 辉光环 === */
+@keyframes glow-ring {
+  0%, 100% { box-shadow: 0 0 5px rgba(251,114,153,0.2), 0 0 20px rgba(251,114,153,0.1), 0 0 40px rgba(251,114,153,0); }
+  50% { box-shadow: 0 0 10px rgba(251,114,153,0.3), 0 0 30px rgba(251,114,153,0.2), 0 0 60px rgba(251,114,153,0.1); }
+}
+.glow-ring {
+  animation: glow-ring 3s ease-in-out infinite;
+}
+
+/* === Galaxy-inspired: 数字弹跳 === */
+@keyframes number-bounce {
+  0% { transform: scale(1); }
+  30% { transform: scale(1.25); }
+  60% { transform: scale(0.9); }
+  100% { transform: scale(1); }
+}
+.number-bounce {
+  display: inline-block;
+  animation: number-bounce 0.5s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+}
+
+/* ============================================================
+   动画增强系统
+   ============================================================ */
+
+/* === 页面过渡 (Vue Router) === */
+.page-enter-active { animation: page-in 0.4s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.page-leave-active { animation: page-out 0.25s cubic-bezier(0.55, 0, 1, 0.45); }
+@keyframes page-in {
+  from { opacity: 0; transform: translateY(12px) scale(0.98); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes page-out {
+  from { opacity: 1; transform: translateY(0) scale(1); }
+  to { opacity: 0; transform: translateY(-12px) scale(0.98); }
+}
+
+/* === 卡片交错入场 === */
+.card-stagger-1 { animation: fade-in-up 0.4s 0.05s ease both; }
+.card-stagger-2 { animation: fade-in-up 0.4s 0.1s ease both; }
+.card-stagger-3 { animation: fade-in-up 0.4s 0.15s ease both; }
+.card-stagger-4 { animation: fade-in-up 0.4s 0.2s ease both; }
+.card-stagger-5 { animation: fade-in-up 0.4s 0.25s ease both; }
+.card-stagger-6 { animation: fade-in-up 0.4s 0.3s ease both; }
+
+/* === 卡片悬浮 === */
+.card-lift {
+  transition: transform 0.3s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.3s ease;
+}
+.card-lift:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.1);
+}
+
+/* === 卡片悬浮辉光 === */
+.card-lift-glow {
+  transition: transform 0.35s cubic-bezier(0.22, 0.61, 0.36, 1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.card-lift-glow:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(251,114,153,0.12), 0 2px 8px rgba(35,173,229,0.08);
+  border-color: var(--bili-pink-dim);
+}
+
+/* === 剖面切换 === */
+.profile-enter-active { animation: profile-in 0.35s cubic-bezier(0.22, 0.61, 0.36, 1); }
+.profile-leave-active { animation: profile-out 0.15s ease; }
+@keyframes profile-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes profile-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+/* === 排名变动闪烁 === */
+@keyframes rank-flash {
+  0%, 100% { background: transparent; }
+  50% { background: rgba(251,114,153,0.12); }
+}
+.rank-changed { animation: rank-flash 0.8s ease 2; }
+
+/* === 按钮涟漪 === */
+.btn-ripple {
+  position: relative; overflow: hidden;
+}
+.btn-ripple::after {
+  content: ''; position: absolute;
+  inset: 0; background: radial-gradient(circle at center, rgba(255,255,255,0.3) 0%, transparent 70%);
+  opacity: 0; transition: opacity 0.5s;
+}
+.btn-ripple:active::after { opacity: 1; transition: opacity 0s; }
+
+/* === 呼吸指示器 (增强版) === */
+@keyframes indicator-breathe {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); }
+  50% { box-shadow: 0 0 0 10px rgba(16,185,129,0); }
+}
+.indicator-live {
+  animation: indicator-breathe 2s ease-in-out infinite;
+}
+
+/* === 渐入文字 === */
+@keyframes text-reveal {
+  from { opacity: 0; transform: translateY(4px); filter: blur(4px); }
+  to { opacity: 1; transform: translateY(0); filter: blur(0); }
+}
+.text-reveal { animation: text-reveal 0.5s ease both; }
+
+/* === 数字滚动 === */
+@keyframes number-pop {
+  0% { transform: scale(1); }
+  50% { transform: scale(1.15); color: var(--bili-pink); }
+  100% { transform: scale(1); }
+}
+.number-pop { animation: number-pop 0.4s ease; }
+
+/* === Galaxy-inspired: 警告脉冲 === */
+@keyframes alarm-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); }
+  50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); }
+}
+.alarm-pulse {
+  animation: alarm-pulse 2s ease-in-out infinite;
+}
+
+/* === Galaxy-inspired: 流光下划线 === */
+@keyframes shimmer-underline {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+.shimmer-underline {
+  background: linear-gradient(90deg, transparent, var(--bili-pink), var(--bili-blue), transparent);
+  background-size: 200% 2px;
+  background-repeat: no-repeat;
+  background-position: -200% 100%;
+  animation: shimmer-underline 3s ease-in-out infinite;
+}

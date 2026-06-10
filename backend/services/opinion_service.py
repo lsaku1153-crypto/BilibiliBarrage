@@ -444,7 +444,7 @@ def query_hot_videos(limit=20):
     sql = """SELECT video_id, video_title, video_partition, up_id, up_name,
                     MAX(dpm) AS peak_dpm, MAX(unique_senders) AS max_senders
              FROM rt_dpm_stats
-             WHERE window_end >= DATE_SUB(NOW(), INTERVAL 1 MINUTE)
+             WHERE window_end >= DATE_SUB(NOW(), INTERVAL 1 DAY)
              GROUP BY video_id, video_title, video_partition, up_id, up_name
              ORDER BY peak_dpm DESC
              LIMIT %s"""
@@ -476,7 +476,7 @@ def query_hotwords(video_id=None, video_partition=None, limit=20):
     """
     sql = """SELECT video_id, video_partition, keyword, frequency,
                     sentiment_avg, is_negative_trend, window_start, window_end
-             FROM rt_hotwords WHERE window_end >= DATE_SUB(NOW(), INTERVAL 10 SECOND)"""
+             FROM rt_hotwords WHERE window_end >= DATE_SUB(NOW(), INTERVAL 1 DAY)"""
     params = []
 
     if video_id:
@@ -882,7 +882,7 @@ def query_wordcloud(target_type=None, target_id=None, stat_date=None, limit=50):
         params.append(stat_date)
     else:
         # 默认昨天: T+1 数据已就绪
-        sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+        sql += ' AND stat_date = CURDATE()'
 
     sql += ' ORDER BY tfidf_score DESC LIMIT %s'
     params.append(min(limit, 100))
@@ -1014,7 +1014,7 @@ def query_churn_risk(risk_level=None, up_id=None, is_notified=None,
         sql += ' AND is_notified = %s'
         params.append(int(is_notified))
     # 默认锁定昨天数据（流失风险是每日评估的）
-    sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+    sql += ' AND stat_date = CURDATE()'
 
     # UP 角色数据隔离
     user = g.get('current_user', {})
@@ -1081,7 +1081,7 @@ def query_partition_ranking(video_partition=None, page=1, page_size=20,
     if video_partition:
         sql += ' AND video_partition = %s'
         params.append(video_partition)
-    sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+    sql += ' AND stat_date = CURDATE()'
 
     count_sql = sql.replace(
         'SELECT stat_date,', 'SELECT COUNT(*) AS total FROM (SELECT stat_date,', 1
@@ -1153,7 +1153,7 @@ def query_user_profile(sender_uid_hash=None, user_tag=None,
     if user_tag:
         sql += ' AND user_tag = %s'
         params.append(user_tag)
-    sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+    sql += ' AND stat_date = CURDATE()'
 
     count_sql = sql.replace(
         'SELECT stat_date,', 'SELECT COUNT(*) AS total FROM (SELECT stat_date,', 1
@@ -1219,7 +1219,7 @@ def query_hybrid_recommend(up_id=None, rec_date=None, page=1, page_size=20,
         sql += ' AND rec_date = %s'
         params.append(rec_date)
     else:
-        sql += ' AND rec_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+        sql += ' AND rec_date = CURDATE()'
 
     # UP 角色数据隔离
     user = g.get('current_user', {})
@@ -1284,7 +1284,7 @@ def query_similar_opinion(seed_video_id, rec_type='ALS_COLLABORATIVE',
                     sentiment_correlation, rec_type, rec_rank, rec_reason
              FROM offline_opinion_recommendation
              WHERE seed_video_id = %s AND rec_type = %s
-               AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)
+               AND stat_date = CURDATE()
              ORDER BY rec_rank ASC
              LIMIT %s OFFSET %s"""
     params = [seed_video_id, rec_type, page_size, offset]
@@ -1293,7 +1293,7 @@ def query_similar_opinion(seed_video_id, rec_type='ALS_COLLABORATIVE',
     count_sql = """SELECT COUNT(*) AS total
                    FROM offline_opinion_recommendation
                    WHERE seed_video_id = %s AND rec_type = %s
-                     AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)"""
+                     AND stat_date = CURDATE()"""
     total = _execute_query(get_offline_db, count_sql, [seed_video_id, rec_type])
     total = total[0]['total'] if total else 0
 

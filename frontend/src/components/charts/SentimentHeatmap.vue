@@ -39,6 +39,7 @@ function initChart() {
       axisLine: { lineStyle: { color: 'rgba(148,163,184,0.2)' } },
       axisLabel: { color: '#475569', fontSize: 10, width: 80, overflow: 'truncate' }
     },
+    visualMap: { show: false, min: -1, max: 1, inRange: { color: ['#EF4444','#64748B','#10B981'] } },
     series: [{
       type: 'heatmap', data: [],
       label: { show: false },

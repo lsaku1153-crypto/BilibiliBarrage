@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>B站弹幕舆情 · 项目启动控制台</title>
+<style>
+/* ============================================================
+   Bilibili Native Design System — 启动器面板 (桌面版)
+   品牌色: 粉 #FB7299 + 蓝 #23ADE5 | 轻奢明亮风
+   Galaxy-inspired 动画增强
+   ============================================================ */
+:root {
+  --bili-pink: #FB7299; --bili-pink-light: #FCD5E0; --bili-pink-dim: rgba(251,114,153,0.3);
+  --bili-blue: #23ADE5; --bili-blue-light: #C9EEFB; --bili-blue-dim: rgba(35,173,229,0.3);
+  --bg-base: #F5F6FA; --bg-surface: #FFFFFF; --bg-elevated: rgba(255,255,255,0.85);
+  --bg-hover: rgba(251,114,153,0.06); --bg-glass: rgba(255,255,255,0.7);
+  --text-primary: #1A1A2E; --text-secondary: #5A5A7A; --text-muted: #9CA3AF;
+  --sentiment-positive: #10B981; --sentiment-negative: #EF4444; --sentiment-warning: #F59E0B;
+  --border-subtle: #E5E7EB; --border-default: #D1D5DB;
+  --shadow-sm: 0 1px 2px rgba(0,0,0,0.04); --shadow-md: 0 4px 16px rgba(0,0,0,0.06);
+  --shadow-lg: 0 12px 40px rgba(0,0,0,0.08); --shadow-glow: 0 0 30px rgba(251,114,153,0.15);
+  --radius-sm: 8px; --radius-md: 14px; --radius-lg: 20px; --radius-xl: 28px;
+  --alarm-critical: #EF4444; --alarm-high: #F59E0B;
+}
+*, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+html, body {
+  width: 100%; height: 100%; overflow-x: hidden; overflow-y: auto;
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+  background: radial-gradient(ellipse at 10% 20%, rgba(251,114,153,0.06) 0%, transparent 50%),
+              radial-gradient(ellipse at 90% 80%, rgba(35,173,229,0.06) 0%, transparent 50%), var(--bg-base);
+  color: var(--text-primary); -webkit-font-smoothing: antialiased;
+}
+body { display: flex; justify-content: center; padding: 20px 32px 40px; }
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: #D1D5DB; border-radius: 3px; }
+::-webkit-scrollbar-thumb:hover { background: #9CA3AF; }
+
+/* === 网格背景 === */
+.grid-bg {
+  position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(0,0,0,0.03) 1px, transparent 1px),
+                    linear-gradient(90deg, rgba(0,0,0,0.03) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+/* === 装饰圆 === */
+.deco-circle { position: fixed; border-radius: 50%; pointer-events: none; z-index: 0; }
+.deco-circle.c1 { width: 280px; height: 280px; background: radial-gradient(circle, rgba(251,114,153,0.06), transparent); top: -80px; left: -60px; }
+.deco-circle.c2 { width: 200px; height: 200px; background: radial-gradient(circle, rgba(35,173,229,0.06), transparent); bottom: 10%; right: -40px; }
+.deco-circle.c3 { width: 160px; height: 160px; background: radial-gradient(circle, rgba(251,114,153,0.04), transparent); top: 40%; left: 80%; }
+/* === 粒子 === */
+.particles-container { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.particle { position: absolute; border-radius: 50%; animation: particle-drift 6s ease-in-out infinite; }
+.particle:nth-child(1) { width: 4px; height: 4px; background: var(--bili-pink); top: 15%; left: 10%; animation-delay: 0s; }
+.particle:nth-child(2) { width: 3px; height: 3px; background: var(--bili-blue); top: 25%; left: 85%; animation-delay: 1s; }
+.particle:nth-child(3) { width: 5px; height: 5px; background: var(--bili-pink-dim); top: 60%; left: 20%; animation-delay: 2s; }
+.particle:nth-child(4) { width: 3px; height: 3px; background: var(--sentiment-positive); top: 70%; left: 75%; animation-delay: 3s; }
+.particle:nth-child(5) { width: 4px; height: 4px; background: var(--bili-blue-dim); top: 40%; left: 50%; animation-delay: 4s; }
+.particle:nth-child(6) { width: 2px; height: 2px; background: var(--bili-pink-light); top: 80%; left: 35%; animation-delay: 5s; }
+
+/* === 动画 Keyframes === */
+@keyframes fade-in-up { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
+@keyframes indicator-breathe { 0%,100% { box-shadow: 0 0 0 0 rgba(16,185,129,0.4); } 50% { box-shadow: 0 0 0 10px rgba(16,185,129,0); } }
+@keyframes border-beam-rotate { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
+@keyframes particle-drift { 0%,100% { transform: translate(0,0); opacity: 0.3; } 25% { transform: translate(10px,-8px); opacity: 0.5; } 50% { transform: translate(-5px,-16px); opacity: 0.2; } 75% { transform: translate(-10px,-4px); opacity: 0.4; } }
+@keyframes glow-ring { 0%,100% { box-shadow: 0 0 5px rgba(251,114,153,0.2), 0 0 20px rgba(251,114,153,0.1); } 50% { box-shadow: 0 0 10px rgba(251,114,153,0.3), 0 0 30px rgba(251,114,153,0.15); } }
+@keyframes alarm-pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(239,68,68,0.4); } 50% { box-shadow: 0 0 0 8px rgba(239,68,68,0); } }
+@keyframes card-shimmer { 0% { left: -100%; } 100% { left: 200%; } }
+@keyframes spin-slow { to { transform: rotate(360deg); } }
+@keyframes text-reveal { from { opacity: 0; transform: translateY(4px); filter: blur(4px); } to { opacity: 1; transform: translateY(0); filter: blur(0); } }
+@keyframes scan-line-drift { from { background-position: 0 0; } to { background-position: 0 100px; } }
+
+/* === 卡片系统 === */
+.card {
+  background: var(--bg-surface); border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg); box-shadow: var(--shadow-sm);
+  transition: all 0.3s ease; overflow: hidden;
+}
+.card:hover { box-shadow: var(--shadow-md); border-color: var(--border-default); }
+.card-glass {
+  background: var(--bg-glass); backdrop-filter: blur(16px) saturate(140%);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  border: 1px solid rgba(255,255,255,0.6); box-shadow: var(--shadow-sm);
+}
+.card-lift-glow {
+  transition: transform 0.35s cubic-bezier(0.22,0.61,0.36,1), box-shadow 0.35s ease, border-color 0.35s ease;
+}
+.card-lift-glow:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 30px rgba(251,114,153,0.12), 0 2px 8px rgba(35,173,229,0.08);
+  border-color: var(--bili-pink-dim);
+}
+.card-stagger-1 { animation: fade-in-up 0.4s 0.05s ease both; }
+.card-stagger-2 { animation: fade-in-up 0.4s 0.1s ease both; }
+.card-stagger-3 { animation: fade-in-up 0.4s 0.15s ease both; }
+.card-stagger-4 { animation: fade-in-up 0.4s 0.2s ease both; }
+.card-stagger-5 { animation: fade-in-up 0.4s 0.25s ease both; }
+.card-stagger-6 { animation: fade-in-up 0.4s 0.3s ease both; }
+
+/* === 流光线框 === */
+.border-beam {
+  position: relative; z-index: 0; border-radius: var(--radius-lg);
+}
+.border-beam::before {
+  content: ""; position: absolute; inset: -2px; z-index: -1; border-radius: inherit;
+  background: conic-gradient(from 0deg, transparent 40deg, var(--bili-pink), var(--bili-blue), transparent 140deg, var(--bili-blue), var(--bili-pink), transparent 220deg, var(--bili-pink), transparent 320deg);
+  animation: border-beam-rotate 4s linear infinite; opacity: 0; transition: opacity 0.6s ease;
+}
+.border-beam.beam-active::before { opacity: 1; }
+
+/* === 按钮 === */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  padding: 10px 24px; border: none; border-radius: 12px; font-size: 14px; font-weight: 600;
+  cursor: pointer; transition: all 0.3s ease; font-family: inherit; position: relative; overflow: hidden;
+}
+.btn:disabled { opacity: 0.5; cursor: not-allowed; }
+.btn-primary {
+  background: linear-gradient(135deg, var(--bili-pink), #E8618A);
+  color: #fff; box-shadow: 0 4px 14px rgba(251,114,153,0.3);
+}
+.btn-primary:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(251,114,153,0.4); }
+.btn-blue { background: linear-gradient(135deg, var(--bili-blue), #1A8FC0); color: #fff; box-shadow: 0 4px 14px rgba(35,173,229,0.3); }
+.btn-blue:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(35,173,229,0.4); }
+.btn-outline {
+  background: transparent; border: 1.5px solid var(--border-default); color: var(--text-secondary);
+}
+.btn-outline:hover:not(:disabled) { border-color: var(--bili-pink); color: var(--bili-pink); background: var(--bg-hover); }
+.btn-sm { padding: 6px 16px; font-size: 12px; border-radius: 8px; }
+.btn-danger { background: var(--sentiment-negative); color: #fff; }
+.btn-danger:hover:not(:disabled) { background: #DC2626; }
+.btn-ripple::after {
+  content: ""; position: absolute; inset: 0;
+  background: radial-gradient(circle at center, rgba(255,255,255,0.3) 0%, transparent 70%);
+  opacity: 0; transition: opacity 0.5s;
+}
+.btn-ripple:active::after { opacity: 1; transition: opacity 0s; }
+
+/* === 主容器 === */
+.main-container {
+  position: relative; z-index: 1; width: 100%; max-width: 960px;
+  display: flex; flex-direction: column; gap: 14px;
+}
+
+/* === 品牌头 === */
+.brand-header { text-align: center; padding: 4px 0 2px; }
+.brand-logo { display: inline-block; margin-bottom: 10px; }
+.brand-ring { animation: glow-ring 3s ease-in-out infinite; border-radius: 18px; }
+.brand-title { font-size: 24px; font-weight: 700; color: var(--text-primary); letter-spacing: -0.5px; }
+.brand-title .gradient-text {
+  background: linear-gradient(135deg, var(--bili-pink), var(--bili-blue));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text;
+}
+.brand-sub { font-size: 13px; color: var(--text-muted); margin-top: 2px; letter-spacing: 1px; text-transform: uppercase; }
+
+/* === 控制栏 === */
+.control-bar { display: flex; gap: 10px; flex-wrap: wrap; }
+
+/* === 状态卡片网格 === */
+.status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.status-card { padding: 14px; text-align: center; }
+.status-card .service-icon { font-size: 24px; margin-bottom: 4px; }
+.status-card .service-name { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px; }
+.status-card .service-port { font-size: 11px; color: var(--text-muted); margin-bottom: 10px; }
+.status-indicator {
+  display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600;
+}
+.status-dot {
+  width: 8px; height: 8px; border-radius: 50%; display: inline-block;
+}
+.status-dot.running { background: var(--sentiment-positive); animation: indicator-breathe 2s ease-in-out infinite; }
+.status-dot.stopped { background: #D1D5DB; }
+.status-dot.error { background: var(--sentiment-negative); animation: alarm-pulse 2s ease-in-out infinite; }
+.status-text.running { color: var(--sentiment-positive); }
+.status-text.stopped { color: var(--text-muted); }
+.status-text.error { color: var(--sentiment-negative); }
+.card-actions { margin-top: 12px; display: flex; gap: 8px; justify-content: center; }
+
+/* === 面板标题 === */
+.section-title { font-size: 16px; font-weight: 700; color: var(--text-primary); margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+.section-title::before { content: ""; width: 4px; height: 18px; background: linear-gradient(to bottom, var(--bili-pink), var(--bili-blue)); border-radius: 2px; }
+
+/* === BV注入 === */
+.bv-panel { padding: 16px; }
+.bv-textarea {
+  width: 100%; min-height: 72px; padding: 14px; border: 1.5px solid var(--border-default);
+  border-radius: var(--radius-md); font-size: 13px; font-family: "JetBrains Mono", "SF Mono", "Fira Code", monospace;
+  resize: vertical; background: #FAFBFC; color: var(--text-primary);
+  transition: border-color 0.3s; line-height: 1.6;
+}
+.bv-textarea:focus { outline: none; border-color: var(--bili-pink); box-shadow: 0 0 0 3px rgba(251,114,153,0.1); }
+.bv-textarea::placeholder { color: var(--text-muted); }
+.bv-controls { display: flex; gap: 12px; margin-top: 12px; flex-wrap: wrap; align-items: center; }
+.dry-run-toggle { display: flex; align-items: center; gap: 8px; font-size: 13px; color: var(--text-secondary); cursor: pointer; user-select: none; }
+.toggle-switch {
+  width: 40px; height: 22px; background: #D1D5DB; border-radius: 11px;
+  position: relative; transition: background 0.3s; flex-shrink: 0;
+}
+.toggle-switch.active { background: var(--bili-blue); }
+.toggle-switch::after {
+  content: ""; position: absolute; top: 3px; left: 3px;
+  width: 16px; height: 16px; background: #fff; border-radius: 50%;
+  transition: transform 0.3s; box-shadow: 0 1px 3px rgba(0,0,0,0.15);
+}
+.toggle-switch.active::after { transform: translateX(18px); }
+.preset-select { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 12px; }
+.preset-chip {
+  padding: 4px 12px; border-radius: 20px; border: 1px solid var(--border-default);
+  font-size: 11px; color: var(--text-secondary); cursor: pointer; transition: all 0.2s;
+  background: var(--bg-surface); white-space: nowrap;
+}
+.preset-chip:hover { border-color: var(--bili-pink); color: var(--bili-pink); background: var(--bg-hover); }
+
+/* === 快捷入口 === */
+.quick-links { display: flex; gap: 12px; flex-wrap: wrap; }
+
+/* === 日志控制台 === */
+.log-console {
+  background: #0D1117; color: #C9D1D9; border-radius: var(--radius-md);
+  padding: 0; overflow: hidden; border: 1px solid #30363D;
+  font-family: "JetBrains Mono", "SF Mono", "Fira Code", "Consolas", monospace;
+  font-size: 12px; line-height: 1.5;
+}
+.log-header {
+  display: flex; justify-content: space-between; align-items: center;
+  padding: 10px 16px; background: #161B22; border-bottom: 1px solid #30363D;
+}
+.log-header .log-title { font-size: 12px; font-weight: 600; color: #8B949E; }
+.log-body { max-height: 180px; overflow-y: auto; padding: 12px 16px; }
+.log-line { white-space: pre-wrap; word-break: break-all; padding: 1px 0; }
+.log-line.muted { color: #8B949E; }
+.log-placeholder { color: #484F58; text-align: center; padding: 40px 0; font-size: 13px; }
+
+/* === 页脚 === */
+.footer { text-align: center; padding: 8px 0; color: var(--text-muted); font-size: 11px; }
+
+/* === 响应式 === */
+@media (max-width: 800px) {
+  .status-grid { grid-template-columns: repeat(2, 1fr); }
+}
+@media (max-width: 500px) {
+  .status-grid { grid-template-columns: 1fr; }
+  .control-bar { flex-direction: column; }
+}
+</style>
+</head>
+<body>
+
+<!-- 装饰层 -->
+<div class="grid-bg"></div>
+<div class="deco-circle c1"></div>
+<div class="deco-circle c2"></div>
+<div class="deco-circle c3"></div>
+<div class="particles-container">
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+  <div class="particle"></div><div class="particle"></div><div class="particle"></div>
+</div>
+
+<!-- 主容器 -->
+<div class="main-container">
+
+  <!-- ===== 品牌头 ===== -->
+  <div class="brand-header card-stagger-1">
+    <div class="brand-logo">
+      <div class="brand-ring" style="display:inline-block;border-radius:18px;">
+        <svg width="42" height="42" viewBox="0 0 48 48" fill="none">
+          <rect x="4" y="4" width="40" height="40" rx="14" stroke="url(#lg)" stroke-width="2.5"/>
+          <path d="M16 32V14l10 12V14" stroke="url(#lg)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <defs><linearGradient id="lg" x1="0" y1="0" x2="48" y2="48">
+            <stop stop-color="#FB7299"/><stop offset="1" stop-color="#23ADE5"/>
+          </linearGradient></defs>
+        </svg>
+      </div>
+    </div>
+    <h1 class="brand-title"><span class="gradient-text">B站弹幕舆情</span> · 项目启动控制台</h1>
+    <p class="brand-sub">Bilibili Sentiment Intelligence — Launch Center</p>
+  </div>
+
+  <!-- ===== 全局控制 ===== -->
+  <div class="control-bar card-stagger-2">
+    <button class="btn btn-primary btn-ripple" onclick="startAll()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+      一键全启动
+    </button>
+    <button class="btn btn-danger btn-ripple" onclick="stopAll()">
+      <svg width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/></svg>
+      全停止
+    </button>
+    <button class="btn btn-outline btn-sm" onclick="refreshStatus()" style="margin-left:auto;">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      刷新状态
+    </button>
+  </div>
+
+  <!-- ===== 服务状态卡片 ===== -->
+  <div class="status-grid">
+    <div class="card card-glass card-lift-glow status-card card-stagger-2" id="card-flask">
+      <div class="service-icon">&#x1F50C;</div>
+      <div class="service-name">Flask API</div>
+      <div class="service-port">localhost:5000</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-flask"></span>
+        <span class="status-text stopped" id="txt-flask">已停止</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="startService('flask')">启动</button>
+        <button class="btn btn-outline btn-sm" onclick="stopService('flask')">停止</button>
+      </div>
+    </div>
+
+    <div class="card card-glass card-lift-glow status-card card-stagger-3" id="card-frontend">
+      <div class="service-icon">&#x1F5A5;</div>
+      <div class="service-name">前端服务</div>
+      <div class="service-port">localhost:4173</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-frontend"></span>
+        <span class="status-text stopped" id="txt-frontend">已停止</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="startService('frontend')">启动</button>
+        <button class="btn btn-outline btn-sm" onclick="stopService('frontend')">停止</button>
+      </div>
+    </div>
+
+    <div class="card card-glass card-lift-glow status-card card-stagger-4" id="card-mysql">
+      <div class="service-icon">&#x1F5C4;</div>
+      <div class="service-name">MySQL</div>
+      <div class="service-port">localhost:3306</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-mysql"></span>
+        <span class="status-text stopped" id="txt-mysql">检测中...</span>
+      </div>
+      <div class="card-actions">
+        <span style="font-size:11px;color:var(--text-muted)">系统服务自动检测</span>
+      </div>
+    </div>
+
+    <div class="card card-glass card-lift-glow status-card card-stagger-5" id="card-crawler">
+      <div class="service-icon">&#x1F577;</div>
+      <div class="service-name">爬虫进程</div>
+      <div class="service-port">一次性任务</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-crawler"></span>
+        <span class="status-text stopped" id="txt-crawler">空闲</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="stopService('crawler')">终止</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 快捷入口 ===== -->
+  <div class="card card-glass quick-links { display: flex; gap: 12px; flex-wrap: wrap; }flex-direction:row;align-items:center;">
+    <span style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-right:8px;">快捷入口</span>
+    <button class="btn btn-primary btn-sm btn-ripple" onclick="openPlatform()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>
+      打开舆情大屏
+    </button>
+    <button class="btn btn-outline btn-sm" onclick="openApiDocs()">
+      <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+      API 接口文档
+    </button>
+    <span style="flex:1"></span>
+    <span style="font-size:11px;color:var(--text-muted)">Flask API 启动后才可正常使用大屏</span>
+  </div>
+
+  <!-- ===== BV号注入面板 ===== -->
+  <div class="card card-glass bv-panel card-stagger-5">
+    <div class="section-title">BV号弹幕采集</div>
+    <textarea class="bv-textarea" id="bv-input" placeholder="输入 BV 号，每行一个&#10;例如:&#10;BV1xx411c7mD&#10;BV0gg300l6wM&#10;或点击下方预设热门列表一键填入"></textarea>
+    <div class="bv-controls">
+      <button class="btn btn-blue btn-ripple btn-sm" onclick="startCrawl()" id="btn-crawl">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        启动爬虫
+      </button>
+      <div class="dry-run-toggle" onclick="toggleDryRun()">
+        <div class="toggle-switch active" id="toggle-dryrun"></div>
+        <span>Dry-Run <span style="font-size:10px;color:var(--text-muted)">(仅打印JSON，不写Kafka)</span></span>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="fillPreset()">&#x1F4CB; 预设热门列表</button>
+    </div>
+    <div class="preset-select" id="preset-chips"></div>
+  </div>
+
+  <!-- ===== 日志控制台 ===== -->
+  <div class="log-console card-stagger-6">
+    <div class="log-header">
+      <div style="display:flex;gap:12px;">
+        <span class="log-title">&#x1F4E1; 实时日志</span>
+        <select id="log-service-select" onchange="switchLogService()" style="background:#21262D;color:#C9D1D9;border:1px solid #30363D;border-radius:6px;padding:2px 8px;font-size:11px;font-family:inherit;cursor:pointer;">
+          <option value="flask">Flask API</option>
+          <option value="frontend">前端服务</option>
+          <option value="crawler">爬虫进程</option>
+        </select>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="clearLogs()" style="padding:3px 10px;font-size:10px;">清屏</button>
+    </div>
+    <div class="log-body" id="log-body">
+      <div class="log-placeholder">点击「一键全启动」开始服务，日志将在此显示...</div>
+    </div>
+  </div>
+
+  <div class="footer">Bilibili Danmaku Sentiment Intelligence Platform · Launcher v1.0 · Desktop · 2026</div>
+</div>
+
+<script>
+// ============================================================
+// 启动器前端逻辑 (pywebview 桌面版)
+// JS -> Python:  window.pywebview.api.methodName(args)
+// Python -> JS:  onStatusUpdate(json) / onLogsUpdate(svc, json, total)
+// ============================================================
+var dryRun = true;
+var logOffsets = { flask: 0, frontend: 0, crawler: 0 };
+var currentLogService = "flask";
+var presetGroups = {};
+
+// === 初始化 ===
+async function init() {
+  try {
+    presetGroups = await window.pywebview.api.get_preset_groups();
+  } catch (e) {
+    // fallback: hardcoded presets
+    presetGroups = {
+      "编程": ["BV1xx411c7mD"], "美食": ["BV0gg300l6wM"],
+      "动画": ["BV1pW41187Tx"], "科技": ["BV1ws411S7wS"],
+      "健身": ["BV1gx411w7Jc"], "知识": ["BV1GJ411x7h7"],
+      "鬼畜": ["BV1rJ411e7bt"], "游戏": ["BV1sJ411v7hp"],
+      "生活": ["BV1N5411V7wx"], "音乐": ["BV1uT4y1P7CX"],
+    };
+  }
+  renderPresetChips();
+  refreshStatus();
+}
+
+// === 预设BV chip ===
+function renderPresetChips() {
+  var container = document.getElementById("preset-chips");
+  var html = "";
+  Object.entries(presetGroups).forEach(function(entry) {
+    var name = entry[0], bvs = entry[1];
+    html += '<span class="preset-chip" onclick="fillBv(\"' + bvs.join("\\n") + '\')" title="' + bvs[0] + '">' + name + '</span>';
+  });
+  container.innerHTML = html;
+}
+
+function fillPreset() {
+  var all = Object.values(presetGroups).flat().join("\n");
+  document.getElementById("bv-input").value = all;
+}
+
+function fillBv(text) {
+  document.getElementById("bv-input").value = text;
+}
+
+// === Dry-Run 切换 ===
+function toggleDryRun() {
+  dryRun = !dryRun;
+  document.getElementById("toggle-dryrun").classList.toggle("active", dryRun);
+}
+
+// === 状态刷新 (由 Python push 驱动, 也可手动调用) ===
+async function refreshStatus() {
+  try {
+    var status = await window.pywebview.api.get_status();
+    applyStatus(status);
+  } catch (e) {
+    logSystem("获取状态失败: " + e.message);
+  }
+}
+
+// === Python push 回调: 状态更新 ===
+function onStatusUpdate(statusJson) {
+  try {
+    var status = typeof statusJson === "string" ? JSON.parse(statusJson) : statusJson;
+    applyStatus(status);
+  } catch (e) {}
+}
+
+function applyStatus(status) {
+  updateServiceUI("flask", status.flask);
+  updateServiceUI("frontend", status.frontend);
+  updateServiceUI("crawler", status.crawler);
+  if (status.mysql) updateMysqlUI(status.mysql);
+}
+
+function updateServiceUI(name, st) {
+  var dot = document.getElementById("dot-" + name);
+  var txt = document.getElementById("txt-" + name);
+  if (!dot || !txt) return;
+  dot.className = "status-dot " + st;
+  txt.className = "status-text " + st;
+  var labels = {
+    running: (name === "crawler" ? "采集中" : "运行中"),
+    stopped: (name === "crawler" ? "空闲" : "已停止"),
+    error: "异常"
+  };
+  txt.textContent = labels[st] || st;
+  if (name === "crawler") {
+    document.getElementById("btn-crawl").disabled = (st === "running");
+  }
+}
+
+function updateMysqlUI(data) {
+  var dot = document.getElementById("dot-mysql");
+  var txt = document.getElementById("txt-mysql");
+  if (!dot || !txt) return;
+  if (data.status === "running") {
+    dot.className = "status-dot running";
+    txt.className = "status-text running";
+    txt.textContent = "已连接";
+  } else {
+    dot.className = "status-dot error";
+    txt.className = "status-text error";
+    txt.textContent = "连接失败";
+  }
+}
+
+// === 服务控制 ===
+async function startService(name) {
+  try {
+    var msg;
+    if (name === "flask") msg = await window.pywebview.api.start_flask();
+    else if (name === "frontend") msg = await window.pywebview.api.start_frontend();
+    logSystem("[" + name + "] " + msg);
+    if (name !== "mysql") {
+      document.getElementById("log-service-select").value = name;
+      currentLogService = name;
+      logOffsets[name] = 0;
+      document.getElementById("log-body").innerHTML = "";
+    }
+  } catch (e) {
+    logSystem("[" + name + "] 错误: " + e.message);
+  }
+}
+
+async function stopService(name) {
+  try {
+    var msg = await window.pywebview.api.stop_service(name);
+    logSystem("[" + name + "] " + msg);
+  } catch (e) {
+    logSystem("[" + name + "] 错误: " + e.message);
+  }
+}
+
+async function startAll() {
+  try {
+    var msg = await window.pywebview.api.start_all();
+    logSystem("[launcher] " + msg);
+  } catch (e) {
+    logSystem("[launcher] 错误: " + e.message);
+  }
+}
+
+async function stopAll() {
+  try {
+    var msg = await window.pywebview.api.stop_service("all");
+    logSystem("[launcher] " + msg);
+  } catch (e) {
+    logSystem("[launcher] 错误: " + e.message);
+  }
+}
+
+// === 爬虫 ===
+async function startCrawl() {
+  var bvInput = document.getElementById("bv-input").value.trim();
+  if (!bvInput) { logSystem("[crawler] 请先输入 BV 号"); return; }
+  try {
+    var msg = await window.pywebview.api.start_crawler(bvInput, dryRun);
+    logSystem("[crawler] " + msg);
+    document.getElementById("log-service-select").value = "crawler";
+    currentLogService = "crawler";
+    logOffsets.crawler = 0;
+    document.getElementById("log-body").innerHTML = "";
+  } catch (e) {
+    logSystem("[crawler] 错误: " + e.message);
+  }
+}
+
+// === Python push 回调: 日志更新 ===
+function onLogsUpdate(service, linesJson, total) {
+  try {
+    var lines = typeof linesJson === "string" ? JSON.parse(linesJson) : linesJson;
+    if (!lines || lines.length === 0) return;
+    // 只追加当前选中的服务日志
+    if (service !== currentLogService) {
+      logOffsets[service] = total;
+      return;
+    }
+    var since = logOffsets[service] || 0;
+    var newLines = lines.slice(Math.max(0, since - (total - lines.length)));
+    if (newLines.length > 0) {
+      appendLogs(newLines);
+    }
+    logOffsets[service] = total;
+  } catch (e) {}
+}
+
+function appendLogs(lines) {
+  var body = document.getElementById("log-body");
+  var placeholder = body.querySelector(".log-placeholder");
+  if (placeholder) placeholder.remove();
+  lines.forEach(function(line) {
+    var div = document.createElement("div");
+    div.className = "log-line";
+    div.textContent = line;
+    body.appendChild(div);
+  });
+  body.scrollTop = body.scrollHeight;
+}
+
+function logSystem(msg) {
+  var body = document.getElementById("log-body");
+  var placeholder = body.querySelector(".log-placeholder");
+  if (placeholder) placeholder.remove();
+  var div = document.createElement("div");
+  div.className = "log-line muted";
+  div.textContent = "[system] " + msg;
+  body.appendChild(div);
+  body.scrollTop = body.scrollHeight;
+}
+
+function clearLogs() {
+  logOffsets[currentLogService] = 0;
+  document.getElementById("log-body").innerHTML = '<div class="log-placeholder">日志已清空</div>';
+}
+
+function switchLogService() {
+  currentLogService = document.getElementById("log-service-select").value;
+  logOffsets[currentLogService] = 0;
+  document.getElementById("log-body").innerHTML = '<div class="log-placeholder">已切换到 ' + currentLogService + ' 日志...</div>';
+}
+
+// === 快捷入口 ===
+async function openPlatform() {
+  try {
+    await window.pywebview.api.open_platform();
+    logSystem("[launcher] 正在打开舆情大屏...");
+  } catch (e) {
+    logSystem("[launcher] 无法打开: " + e.message);
+  }
+}
+
+async function openApiDocs() {
+  try {
+    var result = await window.pywebview.api.open_api_docs();
+    logSystem("[launcher] " + (result === "ok" ? "正在打开 API 文档..." : "文档未找到"));
+  } catch (e) {
+    logSystem("[launcher] 无法打开文档: " + e.message);
+  }
+}
+
+// === 启动 ===
+document.addEventListener("DOMContentLoaded", init);
+</script>
+</body>
+</html>

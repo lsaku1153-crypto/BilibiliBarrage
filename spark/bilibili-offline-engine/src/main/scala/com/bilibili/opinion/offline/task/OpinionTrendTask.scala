@@ -49,6 +49,7 @@ class OpinionTrendTask(spark: SparkSession, statDate: String)
       .join(dpmAgg, Seq("video_id"), "left")
       .join(trend7d, Seq("video_id"), "left")
       .join(trend30d, Seq("video_id"), "left")
+      .dropDuplicates("video_id")
       .select(
         lit(statDate).as("stat_date"),
         col("video_id"),

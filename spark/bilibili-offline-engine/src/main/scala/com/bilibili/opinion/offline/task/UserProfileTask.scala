@@ -147,14 +147,22 @@ class UserProfileTask(spark: SparkSession, statDate: String)
       case _: Exception =>
         println("[WARN] Kafka读取失败，回退到MySQL rt_sentiment_dist")
         // rt_sentiment_dist 用 window_start 过滤 (无 stat_date 列)
-        MySQLWriter.read(spark, "rt_sentiment_dist")
+        val fallbackBase = MySQLWriter.read(spark, "rt_sentiment_dist")
           .filter(to_date(col("window_start")) === statDate)
-          .withColumn("sender_uid_hash", md5(col("video_id")))
-          .withColumn("content", lit(""))
-          .withColumn("top_keyword", lit(""))
+          .withColumn("sender_uid_hash", md5(concat(col("video_id"), col("window_start").cast("string"))))
+          .withColumn("content", lit(null).cast("string"))
           .withColumn("window_hour", hour(col("window_start")))
           .select("sender_uid_hash", "video_id", "video_partition", "content",
-                  "positive_ratio", "negative_ratio", "aggressive_ratio", "top_keyword", "window_hour")
+                  "positive_ratio", "negative_ratio", "aggressive_ratio", "window_hour")
+        
+        // Join with rt_hotwords for real top keywords (most frequent keyword per video)
+        val hotwords = MySQLWriter.read(spark, "rt_hotwords")
+          .filter(to_date(col("window_start")) === statDate)
+          .groupBy("video_id")
+          .agg(max(struct(col("frequency"), col("keyword"))).as("top"))
+          .select(col("video_id"), col("top.keyword").as("top_keyword"))
+        
+        fallbackBase.join(hotwords, Seq("video_id"), "left")
     }
 
     kafkaDF

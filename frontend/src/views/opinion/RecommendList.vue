@@ -10,8 +10,8 @@
           @click="$router.push(`/opinion/video/${v.video_id}`)">
           <div class="video-cover">{{ v.video_title || v.video_id }}</div>
           <div class="video-meta">
-            <span class="video-dpm">DPM {{ (v.dpm_boost || 0).toFixed(1) }}</span>
-            <span class="video-score value-up">{{ ((v.rec_score || v.recommend_score || 0) * 100).toFixed(0) }}%</span>
+            <span class="video-dpm">DPM {{ Number(v.dpm_boost || 0).toFixed(1) }}</span>
+            <span class="video-score value-up">{{ (Number(v.rec_score || v.recommend_score || 0) * 100).toFixed(0) }}%</span>
           </div>
           <div class="video-shimmer"></div>
         </div>

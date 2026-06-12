@@ -49,7 +49,7 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
           concat(lit("弹幕好评率"), round(col("positive_ratio") * 100, 1), lit("%, 但互动率异常低")))
         .otherwise(lit(null)))
 
-    val result = joined.select(
+    val result = joined.dropDuplicates("video_id").select(
       lit(statDate).as("stat_date"),
       col("video_id"),
       col("video_title"),

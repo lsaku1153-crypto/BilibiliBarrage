@@ -1664,215 +1664,296 @@ sequenceDiagram
 
 ---
 
-### 4.4 前端展示与舆情大屏模块（Vue + ECharts）
 
-#### 4.4.1 模块总体设计
+### 4.4 前端展示与舆情大屏模块（Vue 3 + ECharts 5）
 
-本模块基于 **Vue 3 + ECharts** 构建，分为两大应用子系统：
-
-| 子系统 | 定位 | 核心用户 | 设计风格 |
-|---|---|---|---|
-| **舆情监控大屏** | 实时数据可视化看板，适合投屏展示 | 审核员/运营经理 | 暗黑科技风，深色背景+霓虹色数据 |
-| **管理后台** | 数据查询、报表查看、用户管理 | 所有角色 | 暗黑风专业后台，侧边栏导航 |
-
-#### 4.4.2 技术架构
-
-```
-Vue 3 项目结构：
-├── src/
-│   ├── views/
-│   │   ├── Dashboard.vue              # 舆情监控大屏（主页面）
-│   │   ├── admin/
-│   │   │   ├── UserManagement.vue     # 用户管理
-│   │   │   ├── RoleManagement.vue     # 角色权限管理
-│   │   │   ├── AlarmConfig.vue        # 报警规则配置
-│   │   │   └── AuditLog.vue           # 审计日志
-│   │   ├── opinion/
-│   │   │   ├── RealtimeSentiment.vue  # 实时情感分析
-│   │   │   ├── VideoDetail.vue        # 视频舆情详情页
-│   │   │   ├── OfflineReport.vue      # 离线报表中心
-│   │   │   └── RecommendList.vue      # 推荐视频列表
-│   │   └── auth/
-│   │       └── Login.vue              # 登录页
-│   ├── components/
-│   │   ├── charts/
-│   │   │   ├── DpmLineChart.vue       # DPM 趋势折线图
-│   │   │   ├── SentimentPieChart.vue  # 情感占比环形图
-│   │   │   ├── WordCloudChart.vue     # 高频词云图
-│   │   │   ├── SentimentHeatmap.vue   # 视频时间轴情感热力图
-│   │   │   └── PartitionBarChart.vue  # 分区排行榜柱状图
-│   │   ├── AlarmPanel.vue            # 报警弹窗面板
-│   │   ├── RealTimeTicker.vue        # 实时数据滚动条
-│   │   ├── VideoTimeline.vue         # 视频时间轴组件
-│   │   └── Layout/
-│   │       ├── Sidebar.vue           # 侧边导航栏
-│   │       └── Header.vue            # 顶部状态栏
-│   ├── store/
-│   │   ├── auth.js                   # 认证状态管理 (Pinia)
-│   │   ├── opinion.js                # 舆情数据状态
-│   │   └── websocket.js             # WebSocket 连接管理
-│   ├── utils/
-│   │   ├── axios.js                  # HTTP 请求封装（含 JWT 拦截器）
-│   │   └── websocket.js             # WebSocket 客户端封装
-│   └── router/
-│       └── index.js                  # 路由配置（含权限守卫）
-```
-
-#### 4.4.3 舆情监控大屏（Dashboard）布局设计
-
-大屏采用 **暗黑科技风** 设计语言，主色调为深蓝（#0A1628）背景 + 青色（#00D4FF）数据高亮 + 红色（#FF4757）报警色：
-
-```
-┌────────────────────────────────────────────────────────────────────────────┐
-│  🔴 LIVE · 2026-05-22 16:45:32        B站弹幕舆情监控平台        admin v │
-├──────────────────────┬─────────────────────────────┬───────────────────────┤
-│                      │                             │                       │
-│  📊 全站DPM实时趋势   │  🍩 全站情感极性分布         │  🔥 突发热点视频Top10  │
-│  ┌──────────────────┐│  ┌─────────────────────────┐│  ┌──────────────────┐│
-│  │ ECharts折线图    ││  │ ECharts环形图            ││  │ 排名滚动列表     ││
-│  │ 多分区彩色曲线   ││  │ 正/中/负三色占比         ││  │ 1.BVxxx +320%    ││
-│  │ 2秒刷新          ││  │ 5秒刷新                  ││  │ 2.BVyyy +280%    ││
-│  └──────────────────┘│  └─────────────────────────┘│  │ 3.BVzzz +250%    ││
-│                      │                             │  └──────────────────┘│
-├──────────────────────┴─────────────────────────────┴───────────────────────┤
-│                                                                             │
-│  📝 全站实时高频词云                                                         │
-│  ┌─────────────────────────────────────────────────────────────────────┐   │
-│  │                   ECharts WordCloud / wordcloud2.js                  │   │
-│  │         退钱  太坑  关注  好评  翻车  实锤  震惊  点赞               │   │
-│  │              良心  圈钱  取关  感谢  无语  骗子                       │   │
-│  └─────────────────────────────────────────────────────────────────────┘   │
-│                                                                             │
-├──────────────────────┬──────────────────────────────────────────────────────┤
-│                      │                                                      │
-│  🎯 指定视频情感热力图 │  🚨 实时舆情报警流（弹窗推送）                       │
-│  ┌──────────────────┐│  ┌────────────────────────────────────────────────┐ │
-│  │ ECharts Heatmap  ││  │ 🔴 CRITICAL | BVxxx 负评率73% | 16:45:32      │ │
-│  │ X轴=视频时间(秒) ││  │ 🟠 HIGH     | BVyyy DPM飙升500% | 16:45:28    │ │
-│  │ Y轴=分区/视频    ││  │ 🟡 MEDIUM   | BVzzz 水军嫌疑  | 16:45:15     │ │
-│  │ 颜色=情感强度    ││  │ 🟢 LOW      | BVwww 关键词异常 | 16:45:10     │ │
-│  └──────────────────┘│  └────────────────────────────────────────────────┘ │
-│                      │                                                      │
-├──────────────────────┴──────────────────────────────────────────────────────┤
-│  📈 分区舆情健康度排行榜 (横向柱状图)         🏥 UP主粉丝满意度趋势 (多线图)  │
-└────────────────────────────────────────────────────────────────────────────┘
-```
-
-#### 4.4.4 核心图表组件详细设计
-
-##### 4.4.4.1 DPM 实时趋势折线图
-
-| 配置项 | 规格 |
-|---|---|
-| **图表类型** | ECharts 多系列平滑折线图（smooth: true） |
-| **数据来源** | `GET /api/v1/opinion/realtime/dpm?video_id=xxx` |
-| **X 轴** | 时间轴（HH:mm:ss），2 秒一个数据点 |
-| **Y 轴** | DPM 值（每分钟弹幕量） |
-| **系列** | 按视频分区用不同颜色区分（科技-青、游戏-紫、生活-橙等） |
-| **更新频率** | 每 2 秒请求一次，增量追加数据点，保留最近 5 分钟 |
-| **视觉特效** | 渐变填充区域（areaStyle）、霓虹发光线条效果 |
-| **交互** | 鼠标悬停显示精确 DPM 值和时间点；点击曲线可下钻到具体视频弹幕流 |
-
-##### 4.4.4.2 情感极性占比环形图
-
-| 配置项 | 规格 |
-|---|---|
-| **图表类型** | ECharts 环形饼图（radius: ['50%', '70%']） |
-| **数据来源** | `GET /api/v1/opinion/realtime/sentiment?video_id=xxx` |
-| **数据项** | Positive（绿色 #00E676）、Neutral（灰色 #78909C）、Negative（红色 #FF4757） |
-| **中心文字** | 动态显示当前 Positive 百分比 + 情感趋势箭头（↑/↓） |
-| **更新频率** | 每 5 秒请求一次 |
-| **视觉特效** | 环形外侧发光阴影、颜色渐变、选中项突出放大动画 |
-
-##### 4.4.4.3 高频关键词词云图
-
-| 配置项 | 规格 |
-|---|---|
-| **图表类型** | ECharts WordCloud（echarts-wordcloud 插件）或 wordcloud2.js |
-| **数据来源** | `GET /api/v1/opinion/realtime/hotwords?video_id=xxx` |
-| **数据映射** | keyword → 文字内容，frequency → 字号大小，sentiment_label → 文字颜色 |
-| **颜色映射** | Positive → 绿色系 / Negative → 红色系 / Neutral → 灰色系 |
-| **更新频率** | 每 2 秒请求一次 |
-| **形状** | 可选：圆形/矩形/菱形/心形 |
-| **交互** | 点击关键词可筛选包含该词的弹幕列表；悬停显示精确频率 |
-
-##### 4.4.4.4 视频时间轴情感波动热力图
-
-| 配置项 | 规格 |
-|---|---|
-| **图表类型** | ECharts Heatmap（heatmap） |
-| **数据来源** | `GET /api/v1/opinion/realtime/sentiment?video_id=xxx&group_by=video_time` |
-| **Y 轴** | 监控中的视频列表（按分区分组） |
-| **X 轴** | 视频播放时间轴（0:00 ~ 片长, 每 5 秒一个桶） |
-| **颜色映射** | 正向（绿）→ 中性（灰）→ 负向（红），颜色深浅 = 弹幕密度 |
-| **交互** | 点击热力格可展开该时间段的弹幕样例列表 |
-
-##### 4.4.4.5 实时舆情报警弹窗
-
-| 配置项 | 规格 |
-|---|---|
-| **触发方式** | WebSocket Push（Flask-SocketIO） |
-| **展现形式** | 屏幕右上角固定定位弹窗 + 音效 + 浏览器 Notification API |
-| **分级样式** | CRITICAL=红色闪烁边框 / HIGH=橙色 / MEDIUM=黄色 / LOW=蓝色 |
-| **信息内容** | 报警类型图标、视频标题、触发指标数值、时间、简要弹幕样本 |
-| **交互** | 点击弹窗可跳转到视频舆情详情页；支持"已读"标记 |
-
-#### 4.4.5 管理后台核心页面
-
-##### 4.4.5.1 视频舆情详情页
-
-该页面为运营人员和UP主提供单一视频的全维度舆情数据视图：
-
-| 板块 | 内容 |
-|---|---|
-| **视频信息卡片** | 视频封面、标题、UP主头像+昵称、分区、播放量/点赞/投币/收藏 |
-| **DPM 趋势图** | 发布后 24 小时 DPM 曲线 + 分区均值对比线 |
-| **情感曲线图** | Positive/Negative 比值趋势，标记异常下降点 |
-| **视频时间轴热力条** | 横向彩色条带，颜色表示该秒弹幕情感平均值，点击可下钻 |
-| **高频词云** | 该视频特有高频词 + 各情感类别专属词云切换标签 |
-| **报警历史** | 该视频历次报警的时间线，含报警类型、处置状态 |
-| **相似舆情推荐** | 列表展示与该视频舆情走势相似的其他视频 |
-
-##### 4.4.5.2 离线报表中心
-
-运营人员可在此查看 T+1 生成的各类离线分析报表：
-
-| 报表名称 | 内容可视化 | 导出格式 |
-|---|---|---|
-| UP主情感健康度周报 | 折线趋势图 + 环比变化百分比 | CSV / Excel |
-| 分区舆情排行榜月报 | 横向柱状图排行 + 排名变化箭头 | CSV / Excel |
-| 流失高危UP主预警名单 | 表格（含风险因素列、建议措施列） | CSV / Excel |
-| 弹幕评论联动异常报告 | 散点图（弹幕好评率 vs 互动率） | CSV / Excel |
-
-##### 4.4.5.3 条件组合查询页面
-
-提供高级搜索功能，支持以下多维条件组合：
-
-```
-┌─────────────────────────────────────────────────────────────────┐
-│  🔍 高级条件组合查询                                              │
-├─────────────────────────────────────────────────────────────────┤
-│  视频分区: [下拉多选] 科技区 | 生活区 | 游戏区 | 知识区 | ...     │
-│  时间范围: [日期选择器] 2026-05-15 ─── [日期选择器] 2026-05-22   │
-│  情感标签: [复选框] ☑正向 ☑中性 ☑负向                           │
-│  DPM范围: [滑块] 0 ──────●─────── 50000                         │
-│  UP主粉丝数范围: [滑块] 0 ────●───────── 10000000               │
-│  满意度指数范围: [滑块] 0 ───●──────── 100                       │
-│  弹幕密度: [单选] ○全部 ○高(≥10000DPM) ○中(1000-10000) ○低(<1000) │
-│  ─────────────────────────────────────────────────              │
-│  [🔍 搜索]  [🔄 重置]  [📥 导出结果]                             │
-├─────────────────────────────────────────────────────────────────┤
-│  查询结果表格（分页）                                              │
-│  ┌──────┬──────────┬──────┬──────┬──────┬──────┬──────┐        │
-│  │ 视频  │ UP主     │ 分区  │ DPM  │ 正向% │ 负向% │ 满意度│        │
-│  ├──────┼──────────┼──────┼──────┼──────┼──────┼──────┤        │
-│  │ BVxx │ 科技观察家│ 科技 │ 8500 │ 78%  │ 8%   │ 82.5 │        │
-│  │ BVyy │ 游戏达人  │ 游戏 │ 12000│ 65%  │ 22%  │ 58.3 │        │
-│  └──────┴──────────┴──────┴──────┴──────┴──────┴──────┘        │
-└─────────────────────────────────────────────────────────────────┘
-```
+> **设计版本**: V3.0 — "Bilibili Native" 粉蓝轻奢明亮风
+> **设计原则**: 沉浸式三幕入场 → 品牌粉蓝渐变 → Bilibili 原生视觉语言
+> **设计参考**: Bilibili 品牌 VI 系统 / Galaxy 开源动效库 / 数字孪生大屏
+> **⚠️ API契约**: 后端接口字段、入参、出参完全不变，纯前端重构
 
 ---
+
+#### 4.4.1 设计理念与视觉语言
+
+##### 4.4.1.1 "Bilibili Native" 设计系统
+
+前端整体采用 Bilibili 品牌粉蓝渐变作为核心视觉语言，走**轻奢明亮风**——浅色底 + 毛玻璃卡片 + 微动效装饰，区别于传统暗色监控大屏的"黑客感"，更贴合 B 站年轻化、社区化的产品调性。
+
+| 维度 | 设计决策 |
+|---|---|
+| **色彩基调** | 品牌粉 (`#FB7299`) + 品牌蓝 (`#23ADE5`) 双主色，浅灰底 (`#F5F6FA`)，白色卡片 |
+| **卡片质感** | 毛玻璃 (`backdrop-filter: blur(16px)`) + 半透明白底 + 微光边框 |
+| **字体** | 系统默认字体栈 (`-apple-system, PingFang SC, Microsoft YaHei`)，数值指标用等宽样式防抖动 |
+| **动效理念** | Galaxy-inspired 动画系统：微光扫过、扫描线、粒子浮动、辉光环、数字弹跳、报警脉冲 |
+| **空间感知** | 3 层深度：粒子背景层 → 毛玻璃卡片内容层 → Toast 报警覆盖层 |
+
+##### 4.4.1.2 色彩空间精确定义
+
+```
+品牌粉：    #FB7299 (主按钮/强调色) → #FCD5E0 (浅粉)
+品牌蓝：    #23ADE5 (辅助色)       → #C9EEFB (浅蓝)
+背景：      #F5F6FA (页面底)       → #FFFFFF (卡片/面板)
+文字：      #1A1A2E (主)           → #5A5A7A (辅) → #9CA3AF (弱)
+正面情感：  #10B981 (极光绿)
+负面情感：  #EF4444 (霓虹珊瑚)
+警告：      #F59E0B (琥珀)
+中性：      #9CA3AF (冷灰)
+边框：      #E5E7EB (细)           → #D1D5DB (默认) → rgba(251,114,153,0.4) (辉光)
+```
+
+##### 4.4.1.3 Element Plus 组件覆写
+
+全局 SCSS 对 Element Plus 默认样式做了品牌化覆写：
+
+- 菜单激活项：粉蓝渐变背景 + 粉字加粗
+- 输入框聚焦：粉红边框 + 3px 粉色扩散光晕
+- 主按钮：品牌粉 (`#FB7299`)，hover 加深至 `#E8618A`
+- 表格：圆角 (`14px`)，浅色表头，hover 行淡粉底色
+- 滚动条：5px 宽度，浅灰 thumb
+
+---
+
+#### 4.4.2 用户旅程设计（三幕式体验）
+
+前端采用三幕式叙事结构，从登录到指挥舱形成完整的仪式感流：
+
+```
+┌──────────┐      ┌──────────────────┐      ┌─────────────────────────────┐
+│  Act I   │ ───→ │      Act II      │ ───→ │          Act III            │
+│ 认证网关 │      │   系统初始化序列   │      │      Sentinel 指挥舱         │
+│          │      │  (Boot Sequence)  │      │                             │
+│ 粉蓝渐变 │      │  4步进度动画      │      │  三剖面: 全景 / 热点 / UP主  │
+│ 毛玻璃卡 │      │  银河轨道光环     │      │  + 管理后台子页面             │
+│ 网格背景 │      │  Logo SVG 描边    │      │                             │
+└──────────┘      └──────────────────┘      └─────────────────────────────┘
+```
+
+##### Act I: 认证网关 — `Login.vue`
+
+- 粉蓝渐变全屏背景 (`bg-gradient-soft`)
+- 3 个浮动装饰圆 (`deco-circle`) 营造空间感
+- CSS 网格纹理背景 (`grid-bg`)
+- 毛玻璃登录卡片 (`card-glass`) 居中，品牌 SVG Logo（粉蓝渐变描边）
+- 涟漪按钮 (`btn-ripple`) + loading spinner
+- 登录成功 → `ElMessage.success('鉴权通过')` → 路由跳转 `/boot`
+
+##### Act II: 系统初始化序列 — `BootSequence.vue`（3~4 秒）
+
+这是前端体验的"仪式感"环节：
+
+| 步骤 | 显示内容 | 动画效果 | 持续时间 |
+|---|---|---|---|
+| 1 | `⟳ 建立安全通道` | 旋转图标 + 进度条填充 | 0.8s |
+| 2 | `◉ 接入实时数据流` | 脉冲波纹式图标 | 1.0s |
+| 3 | `⬡ 校准情感分析引擎` | 六边形旋转 | 1.0s |
+| 4 | `✓ 系统就绪 · 进入指挥舱` | 勾选 + 进入按钮淡入 | 0.6s |
+
+视觉增强：
+- Logo SVG 圆形描边动画 (`stroke-dasharray` + `stroke-dashoffset`)
+- 银河轨道旋转光环 (`glow-ring`) 围绕 Logo
+- 步骤间渐变连接线，active 步骤粉色辉光
+- 序列完成后 "进入指挥舱" 按钮涟漪淡入
+- 预热加载：序列期间后台调用 `GET /api/v1/opinion/realtime/dpm`
+
+##### Act III: Sentinel 指挥舱 — `Dashboard.vue`
+
+大屏采用**三剖面切换**架构，复用 Vue `<Transition mode="out-in">` 确保切换流畅：
+
+```
+┌─────────────────────────────────────────────┐
+│  ┌─ 顶部指令栏 ────────────────────────────┐│
+│  │ SENTINEL // ACTIVE · 实时时间 · WS ●    ││
+│  │ [剖面1:全景] [剖面2:热点] [剖面3:UP主]   ││
+│  │                    报警铃铛 + 用户菜单   ││
+│  └────────────────────────────────────────┘│
+│  ┌───────────────────┐ ┌──────────────────┐│
+│  │                   │ │                  ││
+│  │  6卡片网格布局    │ │  报警Toast队列   ││
+│  │  (根据剖面切换)   │ │  (右上角滑入)    ││
+│  │                   │ │                  ││
+│  │  交错入场动画     │ │  CRITICAL红发光  ││
+│  └───────────────────┘ └──────────────────┘│
+└─────────────────────────────────────────────┘
+```
+
+**剖面1「全景」** — 全局态势感知（6 卡片网格）：
+| 卡片 | 组件 | 说明 |
+|---|---|---|
+| DPM 实时趋势 | `DpmLineChart` | 粉色平滑面积图，LIVE 呼吸灯徽章 |
+| 情感分布 | `SentimentPieChart` | 正/中/负三色环形图 |
+| 突发热点 TOP10 | 排行列表 | 排名数字 + 视频名 + CountUp 数字 |
+| 高频词云 | `WordCloudChart` | 词云可视化 |
+| 情感热力图 | `SentimentHeatmap` | 点击跳转视频详情 |
+| UP 满意度 | 健康度排行 | 6 个 UP 主 + 彩色进度条 |
+
+**剖面2「热点」** — 舆情聚焦：
+- 实时报警聚焦：`AlarmList` 组件 + 等级色标
+- 水军嫌疑排行
+- UP 情绪指数排行
+- 带 `card-shimmer` 微光扫过效果
+
+**剖面3「UP主」** — UP 主健康度：
+- UP 健康度日趋势
+- 流失风险排行
+- 满意度对比
+
+视觉增强：
+- 粒子浮动背景 (`particles-container`)
+- CRT 扫描线叠加 (`scan-line-overlay`)
+- 6 卡片交错入场动画 (`card-stagger-1` ~ `card-stagger-6`)
+- DPM 卡片粉色渐变边框 (`BorderBox` 组件)
+- 顶部 LIVE 呼吸指示灯 (`indicator-breathe`)
+- 报警铃铛脉冲动画 (`alarm-pulse`)
+
+---
+
+#### 4.4.3 交互设计规范
+
+##### 4.4.3.1 报警通知系统（Toast 队列）
+
+WebSocket 实时推送报警事件，前端以 Toast 队列形式展示：
+
+1. **右上角滑入** 毛玻璃 Toast 卡片
+2. 卡片展示：等级色条 + 视频标题 + 报警类型
+3. 6 秒自动消失
+4. CRITICAL 级别：红色发光阴影 (`alarm-pulse`)
+5. 顶部报警计数徽章带数字弹跳动画 (`number-bounce`)
+6. WebSocket 断线时自动降级为 polling 模式
+
+##### 4.4.3.2 数据刷新策略
+
+| 数据 | 刷新间隔 | 动画策略 |
+|---|---|---|
+| DPM 趋势 | 5 秒 | ECharts 增量更新，平滑平移 |
+| 情感分布 | 5 秒 | 环形图弧长渐变过渡 |
+| 热点视频 | 30 秒 | 排名变化行高亮闪烁 (`rank-flash`) |
+| 热词云 | 5 秒 | 词频渐进迭代 |
+| 报警流 | WebSocket 实时 | TransitionGroup 列表动画 |
+
+##### 4.4.3.3 微交互细节
+
+- **卡片悬浮**: 上浮 4px + 粉蓝辉光 (`card-lift-glow`)
+- **微光扫过**: 卡片伪元素倾斜光带周期性扫过 (`card-shimmer`)
+- **数字弹跳**: 数值变化时 `number-bounce` 弹性动画
+- **排名变动**: 行背景粉色闪烁 2 次 (`rank-flash`)
+- **按钮涟漪**: 点击时径向渐变扩散 (`btn-ripple`)
+- **剖面切换**: `profile-in` (0.35s 上浮淡入) / `profile-out` (0.15s 淡出)
+- **页面过渡**: Vue Router 全局 `page-enter/leave` 动画
+
+---
+
+#### 4.4.4 动画系统（Galaxy-inspired）
+
+前端从 uiverse-io/galaxy 开源项目中提取了以下动画模式，统一注入到 `global.scss`：
+
+| 动画 keyframe | 用途 | 来源 |
+|---|---|---|
+| `fade-in-up` | 页面/卡片入场 | 基础 |
+| `card-shimmer` | 卡牌微光扫过 | Galaxy Cards |
+| `scan-line-drift` | CRT 扫描线漂移 | Galaxy Patterns |
+| `particle-drift` | 粒子浮动背景 | Galaxy Patterns |
+| `glow-ring` | 辉光环脉冲 | Galaxy Cards |
+| `number-bounce` | 数字弹性弹跳 | Galaxy Buttons |
+| `alarm-pulse` | 报警红色脉冲扩散 | Galaxy Notifications |
+| `indicator-breathe` | LIVE 指示器绿色呼吸灯 | 自定义 |
+| `border-beam-rotate` | 流光边框旋转 | Galaxy Cards |
+| `text-reveal` | 文字渐入带模糊 | 自定义 |
+| `rank-flash` | 排名变化闪烁 | 自定义 |
+
+| 工具类 | 效果 |
+|---|---|
+| `.border-beam` | 旋转渐变边框 |
+| `.scan-line-overlay` | 全屏扫描线叠加 |
+| `.particles-container` | 浮动粒子容器 |
+| `.card-lift-glow` | 卡片悬浮粉蓝辉光 |
+| `.card-shimmer` | 微光扫过效果 |
+| `.glow-ring` | 辉光脉冲环 |
+| `.btn-ripple` | 按钮涟漪扩散 |
+| `.indicator-live` | LIVE 呼吸指示灯 |
+
+---
+
+#### 4.4.5 核心图表组件
+
+| 组件 | 文件 | 说明 |
+|---|---|---|
+| **DpmLineChart** | `components/charts/DpmLineChart.vue` | DPM 粉色平滑面积图，渐变填充，LIVE 角标 |
+| **SentimentPieChart** | `components/charts/SentimentPieChart.vue` | 情感分布环形图，正/中/负三色，中心总计 |
+| **WordCloudChart** | `components/charts/WordCloudChart.vue` | 词云图 (echarts-wordcloud)，颜色映射情感 |
+| **SentimentHeatmap** | `components/charts/SentimentHeatmap.vue` | 视频时间轴情感热力图，点击跳转详情，tooltip 智能翻转 |
+| **TrendLineChart** | `components/charts/TrendLineChart.vue` | 通用情感趋势折线图，OfflineReport + VideoDetail 复用 |
+
+所有图表统一使用粉蓝渐变背景 (`linear-gradient`)，Canvas 渲染器，增量更新策略。
+
+---
+
+#### 4.4.6 通用组件
+
+| 组件 | 文件 | 说明 |
+|---|---|---|
+| **ChartPanel** | `components/common/ChartPanel.vue` | 图表面板外套：glass-panel + scan-line 叠加 + 标题栏，消除 10+ 处重复 |
+| **AlarmList** | `components/common/AlarmList.vue` | 报警列表：等级色标 + 延迟入场动画，Dashboard + RealtimeSentiment 复用 |
+| **RankingList** | `components/common/RankingList.vue` | 通用排行列表模板：序号 + 名称 + 数值 + 高亮 |
+| **BorderBox** | `components/common/BorderBox.vue` | 粉蓝渐变装饰边框容器 |
+| **CountUp** | `components/common/CountUp.vue` | 数字滚动动画组件 |
+
+---
+
+#### 4.4.7 完整路由与页面清单
+
+| 路由 | 页面文件 | 说明 | 权限 |
+|---|---|---|---|
+| `/login` | `views/auth/Login.vue` | 登录页（公开） | — |
+| `/boot` | `views/BootSequence.vue` | 系统初始化序列 | 已登录 |
+| `/dashboard` | `views/Dashboard.vue` | Sentinel 指挥舱主屏（三剖面） | `sentiment:view_all` |
+| `/opinion/realtime` | `views/opinion/RealtimeSentiment.vue` | 实时情感分析详情 | `sentiment:view_own` |
+| `/opinion/video/:id` | `views/opinion/VideoDetail.vue` | 视频舆情详情 | `video:view_own` |
+| `/opinion/report` | `views/opinion/OfflineReport.vue` | 离线报表中心 | `report:view_own` |
+| `/opinion/recommend` | `views/opinion/RecommendList.vue` | 推荐视频列表 | `recommend:view_own` |
+| `/admin/users` | `views/admin/UserManagement.vue` | 用户管理 (CRUD) | `user:manage` |
+| `/admin/audit` | `views/admin/AuditLog.vue` | 审计日志 | `audit:read` |
+
+路由守卫：`router.beforeEach` 检查 JWT 登录状态 + 权限匹配，未登录重定向 `/login`，无权限重定向 `/dashboard`。
+
+---
+
+#### 4.4.8 前端页面 → API 映射
+
+| 页面 | 调用的 API 端点 |
+|---|---|
+| 登录 | `POST /api/v1/auth/login` |
+| 系统初始化 | `GET /api/v1/auth/me` + `GET /api/v1/opinion/realtime/dpm` (预热) |
+| 全景剖面 | `/realtime/sentiment` + `/realtime/dpm` + `/realtime/hotwords` + `/realtime/hot-videos` + `/offline/wordcloud` + `/offline/up-health` |
+| 热点剖面 | `/realtime/alarms` + `/realtime/water-army` + `/realtime/up-index` |
+| UP主剖面 | `/offline/up-health` + `/offline/churn-risk` + `/offline/trend` |
+| 实时情感分析 | `/realtime/sentiment` + `/realtime/dpm` + `/realtime/hotwords` + `/realtime/alarms` + `/realtime/water-army` |
+| 离线报表 | `/offline/trend` + `/offline/up-health` + `/offline/wordcloud` + `/offline/engagement-link` + `/offline/churn-risk` + `/offline/partition-ranking` + `/offline/user-profile` |
+| 视频详情 | `/realtime/sentiment?video_id=` + `/offline/trend?video_id=` + `/recommend/similar-opinion?video_id=` |
+| 推荐管理 | `/recommend/videos` + `/recommend/similar-opinion` |
+| 用户管理 | `/admin/users` CRUD |
+| 审计日志 | `/admin/audit-logs` |
+| WebSocket | `alarm` 事件 → Toast 队列 (fallback: polling) |
+
+Pinia Store 架构：
+- `store/auth.js` — 认证状态：login / fetchMe / refresh / logout + JWT localStorage 持久化
+- `store/opinion.js` — 舆情数据：16 个 API 调用方法，与接口文档端点一一对齐
+- `store/websocket.js` — WebSocket：报警实时推送 + polling fallback
+
+---
+
+#### 4.4.9 验收标准
+
+| # | 标准 | 要求 |
+|---|---|---|
+| 1 | 三幕式体验 | Act I→II→III 完整流转，Boot Sequence 3~4 秒自动过渡 |
+| 2 | Toast 报警 | 右上角滑入，6 秒自动消失，CRITICAL 红色发光脉冲 |
+| 3 | 剖面切换 | 三个剖面 `<Transition mode="out-in">` 平滑过渡，数据按需加载 |
+| 4 | 图表动画 | DPM 增量更新无闪烁，ECharts Canvas 渲染 |
+| 5 | 品牌色一致 | 严格遵循 Bilibili 粉 (#FB7299) + 蓝 (#23ADE5) 色板 |
+| 6 | API 不变 | 所有接口调用保持原有字段和参数，Pinia store 16 个方法与接口文档对齐 |
+| 7 | WebSocket 鲁棒 | 断线自动降级 polling，重连后恢复 WS |
+| 8 | 管理后台 | 用户 CRUD + 审计日志 + 权限路由守卫 + 页面过渡动画 |
 
 ## 5. 非功能需求、技术选型约束、风险与假设
 

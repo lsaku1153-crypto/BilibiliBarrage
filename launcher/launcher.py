@@ -198,7 +198,6 @@ class ProcessManager:
             "-Dkafka.bootstrap.servers=" + KAFKA_BOOTSTRAP_SERVERS,
             "-Dpython.nlp.worker.path=" + NLP_WORKER_PATH,
             "-Dmysql.host=127.0.0.1", "-Dmysql.password=123456",
-            "-Dspark.batch.interval.ms=5000",
             "-cp", cp,
             "com.bilibili.opinion.BilibiliOpinionStreaming"
         ]

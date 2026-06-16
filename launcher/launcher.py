@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """
-Bilibili 弹幕舆情监控平台 — 项目启动器 (桌面应用版)
+Bilibili 瀵懓绠烽懜鍡樺剰閻╂垶甯堕獮鍐插酱 閳?妞ゅ湱娲伴崥顖氬З閸?(濡楀矂娼版惔鏃傛暏閻?
 ==================================================
-原生桌面窗口 + Bilibili 品牌 UI，管理 Flask/前端/爬虫子进程
+閸樼喓鏁撳宀勬桨缁愭褰?+ Bilibili 閸濅胶澧?UI閿涘瞼顓搁悶?Flask/閸撳秶顏?閻栴剝娅曠€涙劘绻樼粙?
 """
 import argparse
 import json
@@ -17,7 +17,7 @@ from pathlib import Path
 
 import webview
 
-# ── 路径常量 ──────────────────────────────────────────
+# 閳光偓閳光偓 鐠侯垰绶炵敮鎼佸櫤 閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓閳光偓
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 BACKEND_DIR = PROJECT_ROOT / "backend"
 FRONTEND_DIST = PROJECT_ROOT / "frontend" / "dist"
@@ -33,9 +33,9 @@ PRESET_BV_LIST = [
 ]
 
 
-# ═══════════════════════════════════════════════════════
-#  ProcessManager — 子进程生命周期管理
-# ═══════════════════════════════════════════════════════
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
+#  ProcessManager 閳?鐎涙劘绻樼粙瀣晸閸涜棄鎳嗛張鐔侯吀閻?
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
 
 class ProcessManager:
     MAX_LOG_LINES = 500
@@ -302,12 +302,12 @@ class ProcessManager:
         return {"total": total, "lines": new_lines}
 
 
-# ═══════════════════════════════════════════════════════
-#  pywebview JS→Python Bridge API
-# ═══════════════════════════════════════════════════════
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
+#  pywebview JS閳墾ython Bridge API
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
 
 class BridgeApi:
-    """暴露给前端 JS 的 API (window.pywebview.api.xxx())"""
+    """閺嗘挳婀剁紒娆忓缁?JS 閻?API (window.pywebview.api.xxx())"""
 
     def __init__(self, pm: ProcessManager):
         self.pm = pm
@@ -350,7 +350,7 @@ class BridgeApi:
         return "ok"
 
     def open_api_docs(self):
-        docs_path = BACKEND_DIR / "模块CD接口文档.md"
+        docs_path = BACKEND_DIR / "濡€虫健CD閹恒儱褰涢弬鍥ㄣ€?md"
         if docs_path.exists():
             os.startfile(str(docs_path))
             return "ok"
@@ -361,25 +361,25 @@ class BridgeApi:
 
     def get_preset_groups(self):
         return {
-            "编程": ["BV1xx411c7mD"],
-            "美食": ["BV0gg300l6wM"],
-            "动画": ["BV1pW41187Tx"],
-            "科技": ["BV1ws411S7wS"],
-            "健身": ["BV1gx411w7Jc"],
-            "知识": ["BV1GJ411x7h7"],
-            "鬼畜": ["BV1rJ411e7bt"],
-            "游戏": ["BV1sJ411v7hp"],
-            "生活": ["BV1N5411V7wx"],
-            "音乐": ["BV1uT4y1P7CX"],
+            "缂傛牜鈻?: ["BV1xx411c7mD"],
+            "缂囧酣顥?: ["BV0gg300l6wM"],
+            "閸斻劎鏁?: ["BV1pW41187Tx"],
+            "缁夋垶濡?: ["BV1ws411S7wS"],
+            "閸嬨儴闊?: ["BV1gx411w7Jc"],
+            "閻儴鐦?: ["BV1GJ411x7h7"],
+            "妤濊偐鏆?: ["BV1rJ411e7bt"],
+            "濞撳憡鍨?: ["BV1sJ411v7hp"],
+            "閻㈢喐妞?: ["BV1N5411V7wx"],
+            "闂婂厖绠?: ["BV1uT4y1P7CX"],
         }
 
 
-# ═══════════════════════════════════════════════════════
-#  后台推送线程 — 定时向 UI 推送状态和日志
-# ═══════════════════════════════════════════════════════
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
+#  閸氬骸褰撮幒銊┾偓浣哄殠缁?閳?鐎规碍妞傞崥?UI 閹恒劑鈧胶濮搁幀浣告嫲閺冦儱绻?
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
 
 class StatusPusher:
-    """定期把服务状态和日志推送到前端 JS"""
+    """鐎规碍婀￠幎濠冩箛閸旓紕濮搁幀浣告嫲閺冦儱绻旈幒銊┾偓浣稿煂閸撳秶顏?JS"""
 
     def __init__(self, pm: ProcessManager, window):
         self.pm = pm
@@ -413,29 +413,29 @@ class StatusPusher:
             time.sleep(1.5)
 
 
-# ═══════════════════════════════════════════════════════
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
 #  Main Entry
-# ═══════════════════════════════════════════════════════
+# 閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡鎰ㄦ櫜閳烘劏鏅查埡?
 
 def main():
     parser = argparse.ArgumentParser(description="Bilibili Launcher (Desktop)")
     parser.add_argument("--debug", action="store_true", help="Enable pywebview debug")
     args = parser.parse_args()
 
-    # 加载 HTML
+    # 閸旂姾娴?HTML
     html_path = LAUNCHER_DIR / "index.html"
     if not html_path.exists():
         print("ERROR: index.html not found at", html_path)
         sys.exit(1)
     html = html_path.read_text(encoding="utf-8")
 
-    # 初始化进程管理器
+    # 閸掓繂顫愰崠鏍箻缁嬪顓搁悶鍡楁珤
     pm = ProcessManager()
     api = BridgeApi(pm)
 
-    # 创建桌面窗口
+    # 閸掓稑缂撳宀勬桨缁愭褰?
     window = webview.create_window(
-        title="B站弹幕舆情 · 项目启动控制台",
+        title="B缁旀瑥鑴婇獮鏇″瀻閹?璺?妞ゅ湱娲伴崥顖氬З閹貉冨煑閸?,
         html=html,
         js_api=api,
         width=1060,
@@ -445,19 +445,19 @@ def main():
         easy_drag=False,
     )
 
-    # 启动状态/日志推送
+    # 閸氼垰濮╅悩鑸碘偓?閺冦儱绻旈幒銊┾偓?
     pusher = StatusPusher(pm, window)
     pusher.start()
 
-    # 窗口关闭时清理
+    # 缁愭褰涢崗鎶芥４閺冭埖绔婚悶?
     def on_closing():
         pusher.stop()
         pm.stop_all()
-        return True  # 允许关闭
+        return True  # 閸忎浇顔忛崗鎶芥４
 
     window.events.closing += on_closing
 
-    # 启动桌面窗口 (阻塞)
+    # 閸氼垰濮╁宀勬桨缁愭褰?(闂冭顢?
     webview.start(debug=args.debug, http_server=True)
 
 

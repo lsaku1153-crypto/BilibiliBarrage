@@ -82,6 +82,8 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
         .option("subscribe", "bilibili.video.meta")
         .option("startingOffsets", "earliest")
         .option("endingOffsets", "latest")
+        .option("failOnDataLoss", "false")
+        .option("kafkaConsumer.pollTimeoutMs", "10000")
         .load()
         .selectExpr("CAST(value AS STRING) as json")
         .select(

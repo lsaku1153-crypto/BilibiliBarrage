@@ -99,7 +99,7 @@ def main():
     )
 
     src = parser.add_mutually_exclusive_group(required=True)
-    src.add_argument("--bv", type=str, help="Single BV ID")
+    src.add_argument("--bv", action="append", default=None, help="Single BV ID (repeatable: --bv A --bv B)")
     src.add_argument("--bv-list", type=str, help="File with one BV per line")
     src.add_argument("--partition", type=str, help="Partition name for ranking")
 
@@ -143,10 +143,11 @@ def main():
 
     bv_list: list[str] = []
     if args.bv:
-        if not is_valid_bv(args.bv):
-            logger.error("Invalid BV ID: %s", args.bv)
-            sys.exit(1)
-        bv_list = [args.bv]
+        for bv in args.bv:
+            if not is_valid_bv(bv):
+                logger.error("Invalid BV ID: %s", bv)
+                sys.exit(1)
+        bv_list = args.bv
     elif args.bv_list:
         bv_list = load_bv_list(args.bv_list)
         if not bv_list:

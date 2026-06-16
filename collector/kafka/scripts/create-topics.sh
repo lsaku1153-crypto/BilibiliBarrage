@@ -22,7 +22,7 @@ echo "[1/5] Creating bilibili.danmaku.raw ..."
 $KAFKA_HOME/bin/kafka-topics.sh --create \
   --bootstrap-server $BOOTSTRAP_SERVER \
   --topic bilibili.danmaku.raw \
-  --partitions 64 \
+  --partitions 8 \
   --replication-factor 1 \
   --config retention.ms=86400000 \
   --config max.message.bytes=1048576 \
@@ -38,7 +38,7 @@ echo "[2/5] Creating bilibili.danmaku.nlp_result ..."
 $KAFKA_HOME/bin/kafka-topics.sh --create \
   --bootstrap-server $BOOTSTRAP_SERVER \
   --topic bilibili.danmaku.nlp_result \
-  --partitions 32 \
+  --partitions 4 \
   --replication-factor 1 \
   --config retention.ms=86400000 \
   --config max.message.bytes=1048576 \
@@ -53,7 +53,7 @@ echo "[3/5] Creating bilibili.danmaku.alarm ..."
 $KAFKA_HOME/bin/kafka-topics.sh --create \
   --bootstrap-server $BOOTSTRAP_SERVER \
   --topic bilibili.danmaku.alarm \
-  --partitions 8 \
+  --partitions 4 \
   --replication-factor 1 \
   --config retention.ms=604800000 \
   --config max.message.bytes=5242880 \
@@ -68,7 +68,7 @@ echo "[4/5] Creating bilibili.video.meta ..."
 $KAFKA_HOME/bin/kafka-topics.sh --create \
   --bootstrap-server $BOOTSTRAP_SERVER \
   --topic bilibili.video.meta \
-  --partitions 4 \
+  --partitions 2 \
   --replication-factor 1 \
   --config retention.ms=604800000 \
   --if-not-exists
@@ -82,7 +82,7 @@ echo "[5/5] Creating bilibili.danmaku.hotwords ..."
 $KAFKA_HOME/bin/kafka-topics.sh --create \
   --bootstrap-server $BOOTSTRAP_SERVER \
   --topic bilibili.danmaku.hotwords \
-  --partitions 16 \
+  --partitions 4 \
   --replication-factor 1 \
   --config retention.ms=86400000 \
   --if-not-exists

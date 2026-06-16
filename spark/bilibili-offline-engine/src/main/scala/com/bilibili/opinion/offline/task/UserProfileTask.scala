@@ -122,6 +122,8 @@ class UserProfileTask(spark: SparkSession, statDate: String)
         .option("subscribe", OfflineConfig.NlpResultTopic)
         .option("startingOffsets", "earliest")
         .option("endingOffsets", "latest")
+        .option("failOnDataLoss", "false")
+        .option("kafkaConsumer.pollTimeoutMs", "10000")
         .load()
         .selectExpr("CAST(value AS STRING) as json")
         .select(from_json(col("json"),

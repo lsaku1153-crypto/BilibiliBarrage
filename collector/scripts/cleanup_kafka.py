@@ -17,31 +17,31 @@ from kafka.errors import UnknownTopicOrPartitionError
 
 TOPICS_CONFIG = {
     "bilibili.danmaku.raw": {
-        "partitions": 64,
+        "partitions": 8,
         "replication_factor": 1,
         "retention_ms": 86400000,       # 1 天
         "max.message.bytes": 1048576,
         "compression.type": "snappy",
     },
     "bilibili.danmaku.nlp_result": {
-        "partitions": 32,
+        "partitions": 4,
         "replication_factor": 1,
         "retention_ms": 86400000,
         "max.message.bytes": 1048576,
     },
     "bilibili.danmaku.alarm": {
-        "partitions": 8,
+        "partitions": 4,
         "replication_factor": 1,
         "retention_ms": 604800000,      # 7 天
         "max.message.bytes": 5242880,
     },
     "bilibili.video.meta": {
-        "partitions": 4,
+        "partitions": 2,
         "replication_factor": 1,
         "retention_ms": 604800000,
     },
     "bilibili.danmaku.hotwords": {
-        "partitions": 16,
+        "partitions": 4,
         "replication_factor": 1,
         "retention_ms": 86400000,
     },

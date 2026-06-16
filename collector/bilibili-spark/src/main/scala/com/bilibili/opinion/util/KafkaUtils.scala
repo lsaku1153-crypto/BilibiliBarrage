@@ -13,9 +13,7 @@ import org.apache.spark.streaming.kafka010.ConsumerStrategies.Subscribe
 import java.util.Properties
 
 /**
- * Kafka 工具类
- * - DirectStream 消费者创建
- * - Producer 创建与消息发送 (NLP结果/报警/热词)
+ * Kafka 宸ュ叿绫? * - DirectStream 娑堣垂鑰呭垱寤? * - Producer 鍒涘缓涓庢秷鎭彂閫?(NLP缁撴灉/鎶ヨ/鐑瘝)
  */
 object KafkaUtils {
 
@@ -25,7 +23,7 @@ object KafkaUtils {
       "key.deserializer" -> classOf[StringDeserializer],
       "value.deserializer" -> classOf[StringDeserializer],
       "group.id" -> AppConfig.ConsumerGroupId,
-      "auto.offset.reset" -> "latest",
+      "auto.offset.reset" -> "earliest",
       "enable.auto.commit" -> (false: java.lang.Boolean),
       "max.poll.records" -> (10000: java.lang.Integer),
       "session.timeout.ms" -> (30000: java.lang.Integer)

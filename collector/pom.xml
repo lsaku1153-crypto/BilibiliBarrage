@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+﻿<?xml version="1.0" encoding="UTF-8"?>
 <project xmlns="http://maven.apache.org/POM/4.0.0"
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
          xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
@@ -17,7 +17,6 @@
     <!-- 子模块:                                                      -->
     <!--   bilibili-common    : 公共数据模型 + 配置 + 解析 + 预处理   -->
     <!--   bilibili-spark     : Spark Streaming 主程序 + NLP 桥接     -->
-    <!--   bilibili-generator : 模拟弹幕数据生成器 (开发/测试用)      -->
     <!-- ============================================================ -->
     <artifactId>bilibili-opinion-parent</artifactId>
     <packaging>pom</packaging>
@@ -28,7 +27,6 @@
     <modules>
         <module>bilibili-common</module>
         <module>bilibili-spark</module>
-        <module>bilibili-generator</module>
     </modules>
 
     <!-- ============================================================ -->

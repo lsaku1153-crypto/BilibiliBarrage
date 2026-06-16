@@ -4,8 +4,8 @@ import com.bilibili.opinion.offline.config.OfflineConfig
 import org.apache.spark.sql.{DataFrame, SaveMode}
 
 /**
- * MySQL 写入工具类
- * 供8个离线任务统一使用
+ * MySQL 鍐欏叆宸ュ叿绫?
+ * 渚?涓绾夸换鍔＄粺涓€浣跨敤
  */
 object MySQLWriter {
 
@@ -14,11 +14,11 @@ object MySQLWriter {
   private val password = OfflineConfig.MysqlPassword
 
   /**
-   * 写入DataFrame到MySQL，按stat_date分区覆盖
-   * @param df          待写入DataFrame
-   * @param tableName   目标表名
-   * @param statDate    统计日期 (用于DELETE旧数据)
-   * @param batchSize   批量写入大小
+   * 鍐欏叆DataFrame鍒癕ySQL锛屾寜stat_date鍒嗗尯瑕嗙洊
+   * @param df          寰呭啓鍏ataFrame
+   * @param tableName   鐩爣琛ㄥ悕
+   * @param statDate    缁熻鏃ユ湡 (鐢ㄤ簬DELETE鏃ф暟鎹?
+   * @param batchSize   鎵归噺鍐欏叆澶у皬
    */
   def write(df: DataFrame, tableName: String, statDate: String, batchSize: Int = 500): Unit = {
     val conn = java.sql.DriverManager.getConnection(url, user, password)
@@ -44,7 +44,7 @@ object MySQLWriter {
   }
 
   /**
-   * 写入混合推荐表 (rec_date字段名不同)
+   * 鍐欏叆娣峰悎鎺ㄨ崘琛?(rec_date瀛楁鍚嶄笉鍚?
    */
   def writeHybrid(df: DataFrame, statDate: String, batchSize: Int = 500): Unit = {
     val tableName = "hybrid_opinion_recommend"
@@ -71,7 +71,7 @@ object MySQLWriter {
   }
 
   /**
-   * 读取MySQL表为DataFrame
+   * 璇诲彇MySQL琛ㄤ负DataFrame
    */
   def read(spark: org.apache.spark.sql.SparkSession, tableName: String): org.apache.spark.sql.DataFrame = {
     spark.read
@@ -84,7 +84,7 @@ object MySQLWriter {
   }
 
   /**
-   * 读取MySQL表并过滤日期
+   * 璇诲彇MySQL琛ㄥ苟杩囨护鏃ユ湡
    */
   def readForDate(spark: org.apache.spark.sql.SparkSession, tableName: String, dateCol: String, statDate: String): org.apache.spark.sql.DataFrame = {
     read(spark, tableName).filter(s"${dateCol} = '${statDate}'")

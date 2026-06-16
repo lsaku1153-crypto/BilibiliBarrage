@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿﻿<!DOCTYPE html>
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8">
@@ -158,7 +158,7 @@ body { display: flex; justify-content: center; padding: 20px 32px 40px; }
 .control-bar { display: flex; gap: 10px; flex-wrap: wrap; }
 
 /* === 状态卡片网格 === */
-.status-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.status-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .status-card { padding: 14px; text-align: center; }
 .status-card .service-icon { font-size: 24px; margin-bottom: 4px; }
 .status-card .service-name { font-size: 13px; color: var(--text-secondary); font-weight: 600; margin-bottom: 4px; }
@@ -312,7 +312,7 @@ body { display: flex; justify-content: center; padding: 20px 32px 40px; }
     <div class="card card-glass card-lift-glow status-card card-stagger-3" id="card-frontend">
       <div class="service-icon">&#x1F5A5;</div>
       <div class="service-name">前端服务</div>
-      <div class="service-port">localhost:4173</div>
+      <div class="service-port">localhost:3000</div>
       <div class="status-indicator">
         <span class="status-dot stopped" id="dot-frontend"></span>
         <span class="status-text stopped" id="txt-frontend">已停止</span>
@@ -348,8 +348,36 @@ body { display: flex; justify-content: center; padding: 20px 32px 40px; }
         <button class="btn btn-outline btn-sm" onclick="stopService('crawler')">终止</button>
       </div>
     </div>
-  </div>
 
+
+    <div class="card card-glass card-lift-glow status-card card-stagger-6" id="card-spark-streaming">
+      <div class="service-icon">⚡</div>
+      <div class="service-name">Spark 实时分析</div>
+      <div class="service-port">Kafka → MySQL</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-spark_streaming"></span>
+        <span class="status-text stopped" id="txt-spark_streaming">已停止</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="startService('spark_streaming')">启动</button>
+        <button class="btn btn-outline btn-sm" onclick="stopService('spark_streaming')">停止</button>
+      </div>
+    </div>
+
+    <div class="card card-glass card-lift-glow status-card card-stagger-7" id="card-spark-offline">
+      <div class="service-icon">📊</div>
+      <div class="service-name">Spark 离线分析</div>
+      <div class="service-port">T+1 批量任务</div>
+      <div class="status-indicator">
+        <span class="status-dot stopped" id="dot-spark_offline"></span>
+        <span class="status-text stopped" id="txt-spark_offline">已停止</span>
+      </div>
+      <div class="card-actions">
+        <button class="btn btn-outline btn-sm" onclick="startService('spark_offline')">启动</button>
+        <button class="btn btn-outline btn-sm" onclick="stopService('spark_offline')">停止</button>
+      </div>
+    </div>
+  </div>
   <!-- ===== 快捷入口 ===== -->
   <div class="card card-glass quick-links { display: flex; gap: 12px; flex-wrap: wrap; }flex-direction:row;align-items:center;">
     <span style="font-size:13px;font-weight:600;color:var(--text-secondary);margin-right:8px;">快捷入口</span>
@@ -392,6 +420,8 @@ body { display: flex; justify-content: center; padding: 20px 32px 40px; }
           <option value="flask">Flask API</option>
           <option value="frontend">前端服务</option>
           <option value="crawler">爬虫进程</option>
+          <option value="spark_streaming">Spark 实时</option>
+          <option value="spark_offline">Spark 离线</option>
         </select>
       </div>
       <button class="btn btn-outline btn-sm" onclick="clearLogs()" style="padding:3px 10px;font-size:10px;">清屏</button>
@@ -411,7 +441,7 @@ body { display: flex; justify-content: center; padding: 20px 32px 40px; }
 // Python -> JS:  onStatusUpdate(json) / onLogsUpdate(svc, json, total)
 // ============================================================
 var dryRun = true;
-var logOffsets = { flask: 0, frontend: 0, crawler: 0 };
+var logOffsets = { flask: 0, frontend: 0, crawler: 0, spark_streaming: 0, spark_offline: 0 };
 var currentLogService = "flask";
 var presetGroups = {};
 
@@ -481,6 +511,8 @@ function applyStatus(status) {
   updateServiceUI("flask", status.flask);
   updateServiceUI("frontend", status.frontend);
   updateServiceUI("crawler", status.crawler);
+  updateServiceUI("spark_streaming", status.spark_streaming);
+  updateServiceUI("spark_offline", status.spark_offline);
   if (status.mysql) updateMysqlUI(status.mysql);
 }
 
@@ -522,6 +554,8 @@ async function startService(name) {
     var msg;
     if (name === "flask") msg = await window.pywebview.api.start_flask();
     else if (name === "frontend") msg = await window.pywebview.api.start_frontend();
+    else if (name === "spark_streaming") msg = await window.pywebview.api.start_spark_streaming();
+    else if (name === "spark_offline") msg = await window.pywebview.api.start_spark_offline();
     logSystem("[" + name + "] " + msg);
     if (name !== "mysql") {
       document.getElementById("log-service-select").value = name;

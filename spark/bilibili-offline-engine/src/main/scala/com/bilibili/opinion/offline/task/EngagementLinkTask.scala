@@ -5,15 +5,14 @@ import org.apache.spark.sql.SparkSession
 import org.apache.spark.sql.functions._
 
 /**
- * 04:30 - 弹幕评论联动关联性分析
- * 数据源: rt_sentiment_dist + 视频元数据(点赞/投币/收藏)
- * 输出表: danmaku_engagement_link
- * 异常检测: 弹幕好评率 > 60% 但 点赞/弹幕比 < 0.1
+ * 04:30 - Danmaku-Engagement Link Analysis
+ * Source: rt_sentiment_dist + video meta (likes/coins/collects)
+ * Output: danmaku_engagement_link
  */
 class EngagementLinkTask(spark: SparkSession, statDate: String)
   extends OfflineTask(spark, statDate) {
 
-  override def name: String = "弹幕评论联动关联性分析"
+  override def name: String = "Danmaku-Engagement Link Analysis"
 
   override def run(): Unit = {
     import spark.implicits._
@@ -46,7 +45,7 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
           .otherwise(0))
       .withColumn("anomaly_reason",
         when(col("engagement_anomaly") === 1,
-          concat(lit("弹幕好评率"), round(col("positive_ratio") * 100, 1), lit("%, 但互动率异常低")))
+          concat(lit("high positive ratio "), round(col("positive_ratio") * 100, 1), lit("%, low engagement")))
         .otherwise(lit(null)))
 
     val result = joined.dropDuplicates("video_id").select(
@@ -59,11 +58,11 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
       col("danmaku_count").cast("int"),
       round(col("positive_ratio"), 4).as("positive_ratio"),
       round(col("sentiment_index"), 2).as("sentiment_index"),
-      col("like_count").cast("int"),
-      col("coin_count").cast("int"),
-      col("collect_count").cast("int"),
-      col("share_count").cast("int"),
-      col("view_count").cast("int"),
+      coalesce(col("like_count"), lit(0)).cast("int").as("like_count"),
+      coalesce(col("coin_count"), lit(0)).cast("int").as("coin_count"),
+      coalesce(col("collect_count"), lit(0)).cast("int").as("collect_count"),
+      coalesce(col("share_count"), lit(0)).cast("int").as("share_count"),
+      coalesce(col("view_count"), lit(0)).cast("int").as("view_count"),
       col("like_per_danmaku"),
       col("coin_per_danmaku"),
       col("engagement_anomaly"),
@@ -73,26 +72,9 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
     MySQLWriter.write(result, "danmaku_engagement_link", statDate)
   }
 
-  /**
-   * 加载视频元数据 (点赞/投币/收藏/分享/播放)
-   * TODO: 实际生产环境应从 bilibili.video.meta Kafka topic 或 B站 API 获取
-   * 当前使用基于 video_id hash 的 mock 数据，仅供开发测试使用
-   */
   private def loadVideoMeta() = {
     import spark.implicits._
-
-    val rtSentiment = MySQLWriter.read(spark, "rt_sentiment_dist")
-      .filter(to_date(col("window_start")) === statDate)
-      .select("video_id")
-      .distinct()
-
-    val mockData = rtSentiment.map { row =>
-      val vid = row.getString(0)
-      val hash = vid.hashCode.abs
-      (vid, (hash % 10000 + 100).toInt, (hash % 1000 + 10).toInt,
-       (hash % 500 + 5).toInt, (hash % 200 + 1).toInt, (hash % 50000 + 1000).toInt)
-    }.toDF("video_id", "like_count", "coin_count", "collect_count", "share_count", "view_count")
-
-    mockData
+    Seq.empty[(String, Int, Int, Int, Int, Int)]
+      .toDF("video_id", "like_count", "coin_count", "collect_count", "share_count", "view_count")
   }
 }

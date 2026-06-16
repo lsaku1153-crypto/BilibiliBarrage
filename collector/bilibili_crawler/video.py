@@ -1,6 +1,5 @@
-"""
-视频元信息获取 + 分区排行榜抓取
-"""
+"""Video metadata fetcher using Bilibili API"""
+
 import logging
 from typing import Optional
 
@@ -10,20 +9,20 @@ from utils import is_valid_bv
 
 logger = logging.getLogger("bilibili-crawler.video")
 
-# B站视频信息 API
 _VIDEO_INFO_API = "https://api.bilibili.com/x/web-interface/view"
-# 分区排行榜 API
 _RANKING_API = "https://api.bilibili.com/x/web-interface/ranking/v2"
 
 
 class VideoInfo:
-    """视频元信息 (从 B站 view API 提取)"""
+    """Video metadata from Bilibili view API"""
 
     __slots__ = (
         "bvid", "aid", "cid", "title", "tid", "sub_tid",
         "partition", "sub_partition",
         "up_uid", "up_name", "duration_sec",
-        "view_count", "danmaku_count", "pubdate",
+        "view_count", "danmaku_count",
+        "like_count", "coin_count", "favorite_count", "share_count", "reply_count",
+        "pubdate",
     )
 
     def __init__(self, data: dict):
@@ -33,9 +32,7 @@ class VideoInfo:
         self.title: str = data["title"]
         self.tid: int = data["tid"]
         self.sub_tid: int = data.get("sub_tid", 0) or 0
-        self.partition: str = partition_name(self.tid)
-
-        # 子分区 (B站API 可能返回 sub_tid 但没有文本映射, 暂用空)
+        self.partition: str = data.get("tname", "") or partition_name(self.tid)
         self.sub_partition: Optional[str] = None
 
         owner = data.get("owner", {})
@@ -47,6 +44,11 @@ class VideoInfo:
         stat = data.get("stat", {})
         self.view_count: int = stat.get("view", 0)
         self.danmaku_count: int = stat.get("danmaku", 0)
+        self.like_count: int = stat.get("like", 0)
+        self.coin_count: int = stat.get("coin", 0)
+        self.favorite_count: int = stat.get("favorite", 0)
+        self.share_count: int = stat.get("share", 0)
+        self.reply_count: int = stat.get("reply", 0)
         self.pubdate: int = data.get("pubdate", 0)
 
     def __repr__(self):
@@ -56,13 +58,13 @@ class VideoInfo:
 
 
 class VideoFetcher:
-    """视频信息获取器"""
+    """Fetch video metadata from Bilibili"""
 
     def __init__(self, client: BilibiliApiClient):
         self._client = client
 
     def fetch(self, bvid: str) -> Optional[VideoInfo]:
-        """通过 BV 号获取视频元信息"""
+        """Fetch video info by BV ID"""
         if not is_valid_bv(bvid):
             logger.error("Invalid BV ID: %s", bvid)
             return None
@@ -86,12 +88,7 @@ class VideoFetcher:
             return None
 
     def fetch_ranking(self, rid: int = 0, count: int = 20) -> list[VideoInfo]:
-        """从分区排行榜获取热门视频列表
-
-        Args:
-            rid: 分区 rid, 0=全站热门
-            count: 获取数量 (上限 100)
-        """
+        """Fetch hot videos from partition ranking"""
         count = min(count, 100)
         results = []
 

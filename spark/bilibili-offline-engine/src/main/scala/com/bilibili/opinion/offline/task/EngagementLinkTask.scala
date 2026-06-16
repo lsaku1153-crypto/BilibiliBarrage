@@ -74,7 +74,29 @@ class EngagementLinkTask(spark: SparkSession, statDate: String)
 
   private def loadVideoMeta() = {
     import spark.implicits._
-    Seq.empty[(String, Int, Int, Int, Int, Int)]
-      .toDF("video_id", "like_count", "coin_count", "collect_count", "share_count", "view_count")
+    // Read video engagement metadata from Kafka topic via Spark
+    try {
+      spark.read
+        .format("kafka")
+        .option("kafka.bootstrap.servers", com.bilibili.opinion.offline.config.OfflineConfig.BootstrapServers)
+        .option("subscribe", "bilibili.video.meta")
+        .option("startingOffsets", "earliest")
+        .option("endingOffsets", "latest")
+        .load()
+        .selectExpr("CAST(value AS STRING) as json")
+        .select(
+          org.apache.spark.sql.functions.get_json_object($"json", "$.video_id").as("video_id"),
+          org.apache.spark.sql.functions.get_json_object($"json", "$.like_count").cast("int").as("like_count"),
+          org.apache.spark.sql.functions.get_json_object($"json", "$.coin_count").cast("int").as("coin_count"),
+          org.apache.spark.sql.functions.get_json_object($"json", "$.favorite_count").cast("int").as("collect_count"),
+          org.apache.spark.sql.functions.get_json_object($"json", "$.share_count").cast("int").as("share_count"),
+          org.apache.spark.sql.functions.get_json_object($"json", "$.view_count").cast("int").as("view_count")
+        )
+    } catch {
+      case _: Exception =>
+        // Fallback: empty DataFrame if Kafka unavailable
+        Seq.empty[(String, Int, Int, Int, Int, Int)]
+          .toDF("video_id", "like_count", "coin_count", "collect_count", "share_count", "view_count")
+    }
   }
 }

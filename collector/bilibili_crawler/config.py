@@ -1,6 +1,6 @@
 """
-爬虫全局配置 —— 支持环境变量覆盖 (BILIBILI_ 前缀)
-优先: 环境变量 > 代码默认值
+ ? (BILIBILI_ )
+:  > ?
 """
 import os
 from dataclasses import dataclass, field
@@ -34,22 +34,22 @@ class CrawlerConfig:
     kafka_batch_size: int = _env_int("KAFKA_BATCH_SIZE", 16384)
     kafka_linger_ms: int = _env_int("KAFKA_LINGER_MS", 5)
 
-    # --- B站 API ---
+    # --- B?API ---
     request_delay_ms: int = _env_int("REQUEST_DELAY_MS", 500)
     request_timeout_sec: int = _env_int("REQUEST_TIMEOUT_SEC", 15)
     request_max_retries: int = _env_int("REQUEST_MAX_RETRIES", 3)
     request_backoff_base_ms: int = _env_int("REQUEST_BACKOFF_BASE_MS", 1000)
 
-    # --- User-Agent 轮换池 ---
+    # --- User-Agent ?---
     user_agents: tuple = (
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
         "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/125.0.0.0 Safari/537.36",
         "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36 Edg/124.0.0.0",
     )
 
-    # --- Cookie (可选, 用于绕过部分限制) ---
+    # --- Cookie (? ) ---
     cookie_file: str = field(default_factory=lambda: _env("COOKIE_FILE", ""))
     cookie_string: str = field(default_factory=lambda: _env("COOKIE_STRING", ""))
 
-    # --- 采集控制 ---
-    danmaku_per_video_limit: int = _env_int("DANMAKU_PER_VIDEO_LIMIT", 0)  # 0=不限制
+    # ---  ---
+    danmaku_per_video_limit: int = _env_int("DANMAKU_PER_VIDEO_LIMIT", 0)  # 0=?

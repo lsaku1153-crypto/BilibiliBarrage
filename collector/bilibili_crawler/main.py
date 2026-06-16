@@ -1,29 +1,8 @@
 #!/usr/bin/env python3
-"""
-Bilibili 弹幕爬虫 — 主入口
+"""Bilibili Danmaku Crawler - fetch danmaku from Bilibili API -> Kafka"""
 
-功能:
-  1. 从 B站网页API 获取视频元信息 (标题、分区、UP主等)
-  2. 抓取弹幕 XML, 解析为 JSON
-  3. 发送到 Kafka topic (bilibili.danmaku.raw), 供 Spark Streaming 消费
-
-用法:
-  # 单个视频
-  python main.py --bv BV1xx411c7mD
-
-  # 从文件批量抓取 (每行一个BV号)
-  python main.py --bv-list bv_ids.txt
-
-  # 从分区排行榜抓取热门视频
-  python main.py --partition 科技 --count 10
-
-  # 指定 Kafka 地址
-  python main.py --bv BV1xx411c7mD --bootstrap-servers 192.168.88.134:9092
-
-  # 模拟模式 (只打印JSON, 不发送Kafka)
-  python main.py --bv BV1xx411c7mD --dry-run
-"""
 import argparse
+import json
 import logging
 import os
 import sys
@@ -45,13 +24,11 @@ def setup_logging(verbose: bool = False):
     level = logging.DEBUG if verbose else logging.INFO
     fmt = "%(asctime)s [%(levelname)s] %(name)s: %(message)s"
     logging.basicConfig(level=level, format=fmt, datefmt="%H:%M:%S")
-    # Windows GBK console can't print emoji/CJK ext chars; force UTF-8 for stdout
     if hasattr(sys.stdout, "reconfigure"):
         sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
 
 def load_bv_list(path: str) -> list[str]:
-    """从文件加载BV号列表 (每行一个, 跳过空行和注释)"""
     bv_list = []
     with open(path, "r", encoding="utf-8") as f:
         for line in f:
@@ -70,10 +47,30 @@ def crawl_single(
     kafka: Optional[KafkaWriter],
     dry_run: bool,
 ) -> int:
-    """采集单个视频的弹幕, 返回发送条数"""
+    """Crawl a single video, return danmaku count sent"""
     video_info = video_fetcher.fetch(bvid)
     if video_info is None:
         return 0
+
+    # Send video engagement metadata to Kafka video.meta topic
+    if kafka is not None:
+        meta = {
+            "video_id": video_info.bvid,
+            "video_title": video_info.title,
+            "video_partition": video_info.partition,
+            "up_id": video_info.up_uid,
+            "up_name": video_info.up_name,
+            "view_count": video_info.view_count,
+            "danmaku_count": video_info.danmaku_count,
+            "like_count": video_info.like_count,
+            "coin_count": video_info.coin_count,
+            "favorite_count": video_info.favorite_count,
+            "share_count": video_info.share_count,
+            "reply_count": video_info.reply_count,
+        }
+        kafka.send_video_meta(video_info.bvid, json.dumps(meta, ensure_ascii=False))
+        logger.info("Video meta: %s likes=%s coins=%s favs=%s",
+                    bvid, video_info.like_count, video_info.coin_count, video_info.favorite_count)
 
     if video_info.danmaku_count == 0:
         logger.info("Skipping %s: 0 danmaku", bvid)
@@ -96,45 +93,28 @@ def crawl_single(
 
 def main():
     parser = argparse.ArgumentParser(
-        description="Bilibili Danmaku Crawler — 从B站采集弹幕 → Kafka",
+        description="Bilibili Danmaku Crawler -> Kafka",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog="""
-示例:
-  python main.py --bv BV1xx411c7mD
-  python main.py --bv BV1xx411c7mD --dry-run
-  python main.py --bv-list bv_ids.txt
-  python main.py --partition 科技 --count 10
-  python main.py --bv BV1xx411c7mD --delay-ms 300 --cookie-file cookies.txt
-        """,
+        epilog="Examples:\n  python main.py --bv BV1xx411c7mD\n  python main.py --bv-list bv_ids.txt\n  python main.py --partition tech --count 10",
     )
 
-    # --- 数据源 ---
     src = parser.add_mutually_exclusive_group(required=True)
-    src.add_argument("--bv", type=str, help="单个视频 BV 号")
-    src.add_argument("--bv-list", type=str, help="BV 号列表文件路径 (每行一个)")
-    src.add_argument("--partition", type=str, help="分区中文名, 从分区排行榜抓取 (如: 科技, 游戏, 知识)")
+    src.add_argument("--bv", type=str, help="Single BV ID")
+    src.add_argument("--bv-list", type=str, help="File with one BV per line")
+    src.add_argument("--partition", type=str, help="Partition name for ranking")
 
-    # --- 排行榜参数 ---
-    parser.add_argument("--count", type=int, default=10, help="排行榜抓取视频数量 (默认 10, 上限 100)")
-
-    # --- Kafka ---
-    parser.add_argument("--bootstrap-servers", type=str, default=None, help="Kafka 地址")
-    parser.add_argument("--topic", type=str, default=None, help="Kafka topic")
-    parser.add_argument("--dry-run", action="store_true", help="只打印JSON不发送Kafka")
-
-    # --- 采集控制 ---
-    parser.add_argument("--delay-ms", type=int, default=None, help="API请求间隔(毫秒), 默认 500")
-    parser.add_argument("--limit", type=int, default=0, help="每个视频最多采集弹幕数 (0=不限制)")
-    parser.add_argument("--cookie-file", type=str, default=None, help="Cookie文件路径")
-
-    # --- 其他 ---
-    parser.add_argument("--verbose", "-v", action="store_true", help="详细日志")
+    parser.add_argument("--count", type=int, default=10, help="Videos to fetch from ranking (max 100)")
+    parser.add_argument("--bootstrap-servers", type=str, default=None, help="Kafka bootstrap servers")
+    parser.add_argument("--topic", type=str, default=None, help="Kafka topic override")
+    parser.add_argument("--dry-run", action="store_true", help="Print JSON, no Kafka")
+    parser.add_argument("--delay-ms", type=int, default=None, help="API request delay (default 500)")
+    parser.add_argument("--limit", type=int, default=0, help="Max danmaku per video (0=unlimited)")
+    parser.add_argument("--cookie-file", type=str, default=None, help="Cookie file path")
+    parser.add_argument("--verbose", "-v", action="store_true", help="Debug logging")
 
     args = parser.parse_args()
-
     setup_logging(args.verbose)
 
-    # --- 构建配置 ---
     config = CrawlerConfig()
     if args.bootstrap_servers:
         config.kafka_bootstrap_servers = args.bootstrap_servers
@@ -153,7 +133,6 @@ def main():
     if args.dry_run:
         logger.info("Mode: DRY RUN (no Kafka output)")
 
-    # --- 初始化组件 ---
     client = BilibiliApiClient(config)
     video_fetcher = VideoFetcher(client)
     danmaku_fetcher = DanmakuFetcher(client, per_video_limit=config.danmaku_per_video_limit)
@@ -162,7 +141,6 @@ def main():
     if not args.dry_run:
         kafka = KafkaWriter(config)
 
-    # --- 解析BV列表 ---
     bv_list: list[str] = []
     if args.bv:
         if not is_valid_bv(args.bv):
@@ -183,24 +161,20 @@ def main():
             logger.error("No videos found for partition '%s'", args.partition)
             sys.exit(1)
 
-    # --- 开始采集 ---
     total_danmaku = 0
     total_videos = 0
     start_time = time.time()
 
     try:
         for bvid in bv_list:
-            logger.info("─" * 40)
+            logger.info("-" * 40)
             logger.info("[%d/%d] Crawling %s", total_videos + 1, len(bv_list), bvid)
-
             count = crawl_single(bvid, video_fetcher, danmaku_fetcher, kafka, args.dry_run)
             total_danmaku += count
             total_videos += 1
-
             elapsed = time.time() - start_time
-            logger.info("Done: %s → %d danmaku (total: %d, rate: %s)",
+            logger.info("Done: %s -> %d danmaku (total: %d, rate: %s)",
                         bvid, count, total_danmaku, format_rate(total_danmaku, elapsed))
-
     except KeyboardInterrupt:
         logger.info("Interrupted by user")
     finally:
@@ -208,7 +182,6 @@ def main():
             kafka.close()
         client.close()
 
-    # --- 汇总 ---
     elapsed = time.time() - start_time
     logger.info("=" * 40)
     logger.info("Crawl complete: %d videos, %d danmaku in %.1fs (avg %s)",

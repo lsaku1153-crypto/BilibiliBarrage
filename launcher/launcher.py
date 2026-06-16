@@ -194,7 +194,7 @@ class ProcessManager:
             "--add-opens", "java.base/sun.nio.ch=ALL-UNNAMED",
             "--add-opens", "java.base/java.lang=ALL-UNNAMED",
             "--add-opens", "java.base/java.util=ALL-UNNAMED",
-            "-Dspark.master=local[2]",
+            "-Dspark.master=local[4]",
             "-Dkafka.bootstrap.servers=" + KAFKA_BOOTSTRAP_SERVERS,
             "-Dpython.nlp.worker.path=" + NLP_WORKER_PATH,
             "-Dmysql.host=127.0.0.1", "-Dmysql.password=123456",

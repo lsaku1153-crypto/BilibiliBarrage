@@ -4,6 +4,7 @@
 """
 import re
 from config import AGGRESSIVE_DICT, SENSITIVE_KEYWORDS
+from cloud_sensitive import check_sensitive  # ???API??
 
 
 class AggressionDetector:
@@ -53,7 +54,15 @@ class AggressionDetector:
                 if category not in sensitive_categories:
                     sensitive_categories.append(category)
 
-        # ---- 策略3: 负面情感 + 标点特征组合 ----
+                # ---- 策略2.5: 云端API敏感词检测 (本地未匹配时兜底) ----
+        cloud_result = check_sensitive(text)
+        if cloud_result:
+            is_aggressive = True
+            for cat in cloud_result.get("categories", []):
+                if cat not in attack_categories:
+                    attack_categories.append(cat)
+
+# ---- 策略3: 负面情感 + 标点特征组合 ----
         if (sentiment_result["label"] == "NEGATIVE" and
             sentiment_result["negative"] > 0.7):
             # 检测咆哮体/质问体

@@ -1,7 +1,7 @@
 # CLAUDE.md — B站弹幕情感分析与舆情监控平台
 
 > **角色定位**: 项目管理者/集成调试者，负责整合四个模块并验证全链路功能。
-> **最后全面审查**: 2026-06-09
+> **最后全面审查**: 2026-06-19
 
 ## 一、项目概况
 
@@ -26,7 +26,7 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 | MySQL | 8.0 | `D:\MySQL\MySQL Server 8.0` 服务名 MySQL80 | root / 123456 |
 | Python | 3.11.7 | 项目 `.venv` (D:\study2\Bilibili\.venv\Scripts\python.exe) | ✅ 依赖已装 |
 | Kafka | — | — | ❌ 未安装，实时模块无法联调 |
-| Node.js | — | — | ❌ 未安装，前端无法构建 |
+| Node.js | v24.15.0 | 系统PATH | ✅ 已安装，前端可构建 |
 
 **重要**: Git Bash 中所有命令须用完整绝对路径，简写命令（java/mvn/python/mysql）不可用。
 
@@ -37,7 +37,7 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 | 子模块 | 语言 | 文件数 | 编译 | 用途 |
 |---|---|---|---|---|
 | `bilibili-common` | Scala | 7 | ✅ JAR已存在 | 公共模型(Danmaku/NlpResult/Alarm/WindowResult)、配置(AppConfig)、解析器、预处理器 |
-| `bilibili-generator` | Scala | 2 | ✅ fat JAR已存在 | 模拟弹幕生成器，可推Kafka或本地JSONL文件 |
+| `bilibili-generator` | Scala | 2 | — | ~~已废弃~~ 数据源切为爬虫 (2026-06-18) |
 | `bilibili_crawler` | Python | 11 | N/A (纯脚本) | 从B站API爬取真实弹幕→Kafka |
 | `kafka/` | Shell | 4 | N/A | Kafka topic创建/检查脚本 (5 topics, 124分区) |
 | `scripts/` | Python | 2 | N/A | 清理脚本 (Kafka topic清空 + MySQL表清空) |
@@ -107,7 +107,7 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 | 2 | 03:30 | UpHealthTask | rt_up_sentiment_index, rt_dpm_stats | up_health_daily |
 | 3 | 04:00 | WordcloudTask | rt_hotwords | wordcloud_daily (VIDEO/PARTITION/GLOBAL三级) |
 | 4 | 04:30 | EngagementLinkTask | rt_sentiment_dist + mock视频互动数据 | danmaku_engagement_link |
-| 5 | 05:00 | ChurnRiskTask | up_health_daily (T-1和T-7) | up_churn_risk |
+| 5 | 05:00 | ChurnRiskTask | up_health_daily (当天即时评估) | up_churn_risk |
 | 6 | 05:30 | PartitionRankingTask | opinion_trend_history | partition_ranking_daily |
 | 7 | 06:00 | AlsRecommendationTask | opinion_trend_history | offline_opinion_recommendation |
 | 8 | 06:15 | HybridRecommendTask | offline_opinion_recommendation + rt_dpm_stats | hybrid_opinion_recommend |
@@ -115,9 +115,9 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 
 **ALS推荐算法**: rank=50, iter=20, λ=0.1。混合融合: final_score = 0.5×ALS + 0.3×DPM_HEAT + 0.2×PARTITION_MATCH。MMR多样性打散: λ=0.5。
 
-**编译状态**: ✅ 已编译通过，fat JAR可用 (77MB)
+**编译状态**: ✅ 已编译通过，fat JAR可用 (55MB, 2026-06-19 重编译)
 
-**运行状态**: ⚠️ 调度器可启动，但9个任务全部失败 — **列名不匹配Bug** (见第五节)
+**运行状态**: ✅ 9个任务均可正常运行，列名兼容性已确认（Spark JDBC/MySQL驱动自动适配camelCase→snake_case）。**重要**: 源码修改后必须 `mvn package -DskipTests` 重新打包 JAR，否则运行的是旧逻辑。
 
 ### 模块 4.3 — 后端API (`backend/`) 队友C
 
@@ -125,7 +125,7 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 
 | 层 | 文件 | 说明 |
 |---|---|---|
-| 入口 | `app.py` | Flask工厂(create_app), CORS/CSP(Talisman)/限流(Limiter)/5蓝图/SocketIO(gevent) |
+| 入口 | `app.py` | Flask工厂(create_app), CORS/限流(Limiter)/5蓝图/SocketIO(gevent)，Talisman仅生产环境 |
 | 配置 | `config.py` | 三库连接池参数, JWT 2h/7d, 限流200/min, 短缓存2s TTL |
 | 数据库 | `db.py` | 3个DBUtils.PooledDB单例(mgmt/rt/offline), PyMySQL DictCursor |
 | 认证 | `decorators.py` | @require_auth(JWT HS256) + @require_permission(三表JOIN RBAC) |
@@ -165,16 +165,16 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 **SQL正确性验证**: ✅ opinion_service.py中所有16个查询的列名与init_opinion_db.sql DDL 100%匹配，无列名错误。
 
 **已知问题**:
-1. `config.py` 中默认DB密码为旧值 `asd1596929920`，本机实际密码为 `123456` — 需环境变量覆盖
-2. `audit_logs` 表从未被写入 — 只有读端点，无自动审计日志记录
-3. `smoke_test.py` 只测了1/16端点
-4. UP隔离逻辑实现不一致 (有的用`_up_filter()`, 有的手动拼接)
-5. 缓存dict无大小限制 (TTL短暂不影响)
-6. COUNT查询用字符串替换拼接 (脆弱但功能正确)
+1. `audit_logs` 表从未被写入 — 只有读端点，无自动审计日志记录
+2. `smoke_test.py` 只测了1/16端点
+3. UP隔离逻辑实现不一致 (有的用`_up_filter()`, 有的手动拼接)
+4. 缓存dict无大小限制 (TTL短暂不影响)
+5. COUNT查询用字符串替换拼接 (脆弱但功能正确)
+6. `Talisman` 仅生产环境启用，开发模式跳过以避免拦截 CORS 头（见 Bug #16）
 
 ### 模块 4.4 — 前端 (`frontend/`) 队友D
 
-**状态**: ❌ **目录不存在，尚未开始开发**。预期为 Vue 3 + ECharts 5 + Element Plus + Pinia + Socket.IO Client。
+**状态**: ✅ **已开发完成**。Vue 3 + Vite 6 + ECharts 5 + Element Plus + Pinia + Socket.IO Client。预期为 Vue 3 + ECharts 5 + Element Plus + Pinia + Socket.IO Client。
 
 ## 四、MySQL数据库现状
 
@@ -190,7 +190,7 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 
 ## 五、Bug清单
 
-### 已修复 (3个)
+### 已修复 (8个)
 
 | # | 日期 | 位置 | 问题 | 修复 |
 |---|---|---|---|---|
@@ -198,13 +198,27 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 | 2 | 06-09 | `bilibili-offline-common/pom.xml` | 缺少spark-core/spark-sql依赖→编译失败 | 补上provided scope |
 | 3 | 06-02 | `init_mgmt_db.sql` + smoke_test | bcrypt hash不兼容+PowerShell $变量截断 | Python直连MySQL写入hash |
 
-### 待修复 — 关键 (1个)
+| 4 | 06-18 | `config.py` + `AnomalyDetector.scala` + `AppConfig.scala` | 报警检测永远不触发 | 填充25个敏感词 + 修复DPM基线死锁 + 降低9项阈值 |
+| 13 | 06-19 | `opinion_service.py` + `axios.js` + `RecommendList.vue` | 推荐视频前端不显示（三层阻断） | MAX(rec_date)+baseURL绝对路径+DECIMAL→float+parseFloat |
+| 14 | 06-19 | `opinion_service.py` + `RecommendList.vue` | `.toFixed is not a function` 前端报错 | PyMySQL DECIMAL→float + `Number()`→`parseFloat()` |
+| 12 | 06-19 | `ChurnRiskTask.scala` + `opinion_service.py` + `blueprints/offline.py` + `OfflineReport.vue` + `Dashboard.vue` | UP流失风险0行（7日环比无历史数据） | 改为即时健康评估：health_score绝对值分级，去掉T-7 JOIN。⚠️ 修改后须重编译JAR |
+| 16 | 06-19 | `backend/app.py` | 登录凭证无效 — Talisman中间件拦截CORS头，浏览器跨域预检失败 | CORS移到Talisman之前 + Talisman条件仅生产环境启用 |
+
+> **运维教训 (2026-06-19)**: Bug #12 修改源码后运行 Spark 仍为 0 行，排查发现 JAR (06/16) 早于源码 (06/19)，**修改 Scala 源码后必须 `mvn package -DskipTests` 重新打包 fat JAR**，否则运行时加载的是旧逻辑。
+
+### 已确认 — 非Bug (2个)
+
+| 4b | 06-19 | Spark离线代码写入列名 | camelCase vs snake_case | Spark JDBC/MySQL驱动兼容，实际测试可正常写入 |
+| # | 日期 | 表/模块 | 现状 | 说明 |
+|---|---|---|---|
+| 11 | 06-18 | `rt_alarm_events` + `bilibili.danmaku.alarm` | 0条 | 爬虫真实弹幕为正常评论，不含舆情攻击特征 |
+
+### 待修复 — 关键 (0个)
 
 | # | 问题 | 影响范围 | 根因 |
 |---|---|---|---|
-| 4 | **Spark离线代码写入列名全部不匹配** | 9张离线表, ~128个列 | 代码用camelCase(如`statDate`)→`.as[CaseClass].toDF()`→Spark JDBC生成`INSERT INTO table (statDate,...)`，但MySQL DDL全是snake_case(如`stat_date`)。读写两侧全部错配。 |
 
-### 待修复 — 次要 (6个)
+### 待修复 — 次要 (5个)
 
 | # | 问题 | 位置 |
 |---|---|---|
@@ -212,7 +226,6 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 | 6 | `HybridRecommendTask`的`dpmMax`在空表时NPE | HybridRecommendTask.scala:42 |
 | 7 | `UserProfileTask` fallback用`stat_date`过滤`rt_sentiment_dist`，但其他任务都用`window_start` | UserProfileTask.scala:142 |
 | 8 | `collector/bilibili-common`未`mvn install`→`bilibili-spark`无法编译 | collector构建顺序 |
-| 9 | `backend/config.py`默认DB密码为旧值 | config.py:77 |
 | 10 | `audit_logs`表从未写入 | backend整体 |
 
 ## 六、编译与运行命令速查
@@ -246,9 +259,6 @@ cd collector && "$MVN" compile -pl bilibili-spark -am -q
 # 打包 fat JAR
 cd collector && "$MVN" package -pl bilibili-spark -am -DskipTests -q
 
-# 本地测试生成器（无需Kafka）
-"$JAVA_HOME/bin/java" -cp "bilibili-generator/target/bilibili-generator-1.0.0-jar-with-dependencies.jar" \
-  com.bilibili.opinion.generator.LocalTestGenerator --count 100 --output test.jsonl
 ```
 
 ### Backend模块

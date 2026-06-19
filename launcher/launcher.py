@@ -131,7 +131,7 @@ class ProcessManager:
         self._refresh_admin_password()
         env = os.environ.copy()
         env["FLASK_APP"] = "app:create_app"
-        env["CORS_ORIGINS"] = "http://localhost:4173"
+        env["CORS_ORIGINS"] = "http://localhost:4173,http://localhost:3000,http://127.0.0.1:4173,http://127.0.0.1:3000"
         env["DB_PASSWORD"] = "123456"
         env["DB_USER"] = "root"
         env["DB_HOST"] = "127.0.0.1"

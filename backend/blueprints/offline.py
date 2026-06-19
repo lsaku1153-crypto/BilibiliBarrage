@@ -185,7 +185,7 @@ def engagement_link():
 @require_auth
 def churn_risk():
     """
-    流失高危 UP 主预警 — 健康度 7 天内断崖式下降的 UP 主
+    UP 主健康预警 — 基于当日健康度绝对值即时评估
 
     Query 参数:
       ?risk_level=  风险等级: CRITICAL / HIGH / MEDIUM / LOW
@@ -193,10 +193,10 @@ def churn_risk():
       ?is_notified= 是否已通知: 0=未通知 / 1=已通知
       ?page= / ?page_size= / ?sort_by= / ?sort_order=
 
-    数据源: up_churn_risk（默认查昨天）
+    数据源: up_churn_risk（默认查最新批次）
     UP 角色自动过滤为自身数据
 
-    返回: 当前健康度 / 7天前健康度 / 下降幅度 / 风险因素 / 建议操作
+    返回: 当前健康度 / 负面率 / 风险因素 / 建议操作
     运营人员据此联系 UP 主了解情况，提前干预防止流失
     """
     data = query_churn_risk(
@@ -205,8 +205,8 @@ def churn_risk():
         is_notified=request.args.get('is_notified', type=int),
         page=request.args.get('page', 1, type=int),
         page_size=request.args.get('page_size', 20, type=int),
-        sort_by=request.args.get('sort_by', 'health_drop_pct'),
-        sort_order=request.args.get('sort_order', 'desc'),
+        sort_by=request.args.get('sort_by', 'current_health'),
+        sort_order=request.args.get('sort_order', 'asc'),
     )
     return _ok(data)
 

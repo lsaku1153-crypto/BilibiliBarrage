@@ -108,9 +108,9 @@
       <!-- UP主 -->
       <div v-else key="up" class="profile-grid profile-up">
         <div class="cell card card-lift-glow card-stagger-1" style="grid-column:1/3">
-          <div class="cell-head"><span class="cell-title">UP流失风险</span></div>
+          <div class="cell-head"><span class="cell-title">UP健康预警</span></div>
           <div class="cell-body scroll">
-            <div v-for="(c,i) in churnData" :key="c.up_id||i" class="rank-row"><span class="rank-num" :class="c.health_drop_pct>30?'t-c':c.health_drop_pct>15?'t-b':'t-a'">{{ i+1 }}</span><span class="rank-name">{{ c.up_name||'UP#'+c.up_id }}</span><div class="health-track"><div class="health-fill" :style="{width:Math.min(c.health_drop_pct||0,100)+'%',background:c.health_drop_pct>30?'#EF4444':c.health_drop_pct>15?'#F59E0B':'#10B981'}"></div></div><span class="metric-font rank-val">{{ c.health_drop_pct||0 }}%</span></div>
+            <div v-for="(c,i) in churnData" :key="c.up_id||i" class="rank-row"><span class="rank-num" :class="c.risk_level==='CRITICAL'?'t-c':c.risk_level==='HIGH'?'t-b':'t-a'">{{ i+1 }}</span><span class="rank-name">{{ c.up_name||'UP#'+c.up_id }}</span><div class="health-track"><div class="health-fill" :style="{width:Math.max(0,100-(c.current_health||50))+'%',background:(c.current_health||50)<30?'#EF4444':(c.current_health||50)<50?'#F59E0B':'#10B981'}"></div></div><span class="metric-font rank-val">{{ Math.round(Math.max(0, 100 - (c.current_health || 50))) }}%</span></div>
             <div v-if="!churnData.length" class="empty">暂无</div>
           </div>
         </div>

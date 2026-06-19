@@ -163,6 +163,7 @@ OFFLINE_SORT_WHITELIST = {
     'tfidf_score',      # TF-IDF 权重
     'health_drop_pct',  # 健康度下降百分比
     'dpm_drop_pct',     # DPM 下降百分比
+    'current_health',   # 当前健康度（即时评估排序）
     'positive_ratio',   # 正面情感占比
     'negative_ratio',   # 负面情感占比
     'sentiment_index',  # 情感指数
@@ -966,35 +967,35 @@ def query_engagement_link(video_id=None, video_partition=None, engagement_anomal
 
 
 def query_churn_risk(risk_level=None, up_id=None, is_notified=None,
-                     page=1, page_size=20, sort_by='health_drop_pct', sort_order='desc'):
+                     page=1, page_size=20, sort_by='current_health', sort_order='asc'):
     """
-    流失高危 UP 主预警 — 健康度断崖式下降的 UP 主
+    UP 主健康预警 — 基于当日健康度绝对值即时评估
 
     数据源: up_churn_risk
     不使用缓存（预警需要实时性）
 
-    默认查询: stat_date = 昨天（T+1 数据）
+    默认查询: stat_date = 最新数据日期 (SELECT MAX(stat_date))
 
-    风险等级 (risk_level):
-        CRITICAL: 健康度下降 > 40% — 极度危险，需立即干预
-        HIGH:     健康度下降 20%~40%
-        MEDIUM:   健康度下降 10%~20%
-        LOW:      健康度下降 < 10%
+    风险等级 (risk_level) — 基于 health_score 绝对值:
+        CRITICAL: health_score < 30      — 极度危险，需立即干预
+        HIGH:     30 ≤ health_score < 50 — 健康度偏低
+        MEDIUM:   50 ≤ health_score < 65 — 健康度一般
+        LOW:      65 ≤ health_score < 75 或 negative_ratio > 0.30 — 略低于健康线
 
     返回关键字段:
-        - current_health / health_7d_ago: 当前 vs 7天前健康度
-        - health_drop_pct:    降幅百分比（核心排序字段）
-        - current_dpm_avg / dpm_7d_ago: 当前 vs 7天前 DPM
-        - dpm_drop_pct:       DPM 降幅百分比
+        - current_health:      当前健康度评分（核心排序字段）
+        - health_7d_ago:       7天前健康度（当前为 null，待历史数据积累后启用）
+        - health_drop_pct:     健康度下降百分比（当前为 0）
+        - current_dpm_avg:     当前日均 DPM
         - negative_ratio_now / aggressive_ratio_now: 当前负面/攻击性比率
-        - risk_factors:       风险因素描述（JSON 数组）
-        - recommended_action: 建议操作（运营人员参考）
-        - is_notified:        是否已推送通知
+        - risk_factors:        风险因素描述（JSON 数组）
+        - recommended_action:  建议操作（运营人员参考）
+        - is_notified:         是否已推送通知
 
-    UP 角色: 只看自己的流失风险数据
+    UP 角色: 只看自己的健康预警数据
     """
     page, page_size, offset = _paginate(page, page_size)
-    sort_by = _validate_sort(sort_by, OFFLINE_SORT_WHITELIST, 'health_drop_pct')
+    sort_by = _validate_sort(sort_by, OFFLINE_SORT_WHITELIST, 'current_health')
     sort_order = 'DESC' if sort_order == 'desc' else 'ASC'
 
     sql = """SELECT stat_date, up_id, up_name, current_health, health_7d_ago,
@@ -1013,8 +1014,8 @@ def query_churn_risk(risk_level=None, up_id=None, is_notified=None,
     if is_notified is not None:
         sql += ' AND is_notified = %s'
         params.append(int(is_notified))
-    # 默认锁定昨天数据（流失风险是每日评估的）
-    sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+    # 默认最新数据（即时健康评估，查最新批次）
+    sql += ' AND stat_date = (SELECT MAX(stat_date) FROM up_churn_risk)'
 
     # UP 角色数据隔离
     user = g.get('current_user', {})
@@ -1081,7 +1082,7 @@ def query_partition_ranking(video_partition=None, page=1, page_size=20,
     if video_partition:
         sql += ' AND video_partition = %s'
         params.append(video_partition)
-    sql += ' AND stat_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+    sql += ' AND stat_date = (SELECT MAX(stat_date) FROM partition_ranking_daily)'
 
     count_sql = sql.replace(
         'SELECT stat_date,', 'SELECT COUNT(*) AS total FROM (SELECT stat_date,', 1
@@ -1219,7 +1220,7 @@ def query_hybrid_recommend(up_id=None, rec_date=None, page=1, page_size=20,
         sql += ' AND rec_date = %s'
         params.append(rec_date)
     else:
-        sql += ' AND rec_date = DATE_SUB(CURDATE(), INTERVAL 1 DAY)'
+        sql += ' AND rec_date = (SELECT MAX(rec_date) FROM hybrid_opinion_recommend)'
 
     # UP 角色数据隔离
     user = g.get('current_user', {})
@@ -1235,6 +1236,12 @@ def query_hybrid_recommend(up_id=None, rec_date=None, page=1, page_size=20,
 
     sql += f' ORDER BY {sort_by} {sort_order} LIMIT {page_size} OFFSET {offset}'
     rows = _execute_query(get_offline_db, sql, params, use_cache=True, cache_prefix='hr')
+
+    # Convert DECIMAL columns from PyMySQL str to float
+    for row in rows:
+        for key in ('rec_score', 'als_similarity', 'dpm_boost', 'partition_relevance'):
+            if row.get(key) is not None:
+                row[key] = float(row[key])
 
     return {
         'items': rows,

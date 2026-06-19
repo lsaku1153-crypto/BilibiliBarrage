@@ -7,6 +7,7 @@ import org.apache.spark.rdd.RDD
 import org.apache.spark.streaming.dstream.DStream
 import java.time.Instant
 import java.util.concurrent.atomic.AtomicLong
+import java.sql.Timestamp
 
 /**
  * 舆情异常检测器 — 5种报警类型
@@ -76,7 +77,7 @@ object AnomalyDetector {
       up_id = first.danmaku.up_id,
       up_name = first.danmaku.up_name,
       severity = Alarm.SEV_CRITICAL,
-      alarm_time = Instant.now().toString,
+      alarm_time = new java.sql.Timestamp(System.currentTimeMillis()).toString,
       trigger_condition = f"negative_ratio=$negRatio%.4f > ${AppConfig.SentimentCrashThreshold} within 10s window",
       trigger_value = TriggerValue(
         negative_ratio = negRatio,
@@ -120,7 +121,7 @@ object AnomalyDetector {
       up_id = first.danmaku.up_id,
       up_name = first.danmaku.up_name,
       severity = Alarm.SEV_HIGH,
-      alarm_time = Instant.now().toString,
+      alarm_time = new java.sql.Timestamp(System.currentTimeMillis()).toString,
       trigger_condition = f"DPM=$dpm > ${baselineDpm * AppConfig.DpmSpikeMultiplier} (baseline=$baselineDpm)",
       trigger_value = TriggerValue(
         negative_ratio = negCount.toDouble / total,
@@ -162,7 +163,7 @@ object AnomalyDetector {
       up_id = first.danmaku.up_id,
       up_name = first.danmaku.up_name,
       severity = Alarm.SEV_HIGH,
-      alarm_time = Instant.now().toString,
+      alarm_time = new java.sql.Timestamp(System.currentTimeMillis()).toString,
       trigger_condition = f"aggressive_ratio=$aggRatio%.4f > ${AppConfig.AggressiveSurgeThreshold}",
       trigger_value = TriggerValue(
         negative_ratio = aggRatio,
@@ -197,7 +198,7 @@ object AnomalyDetector {
       up_id = first.danmaku.up_id,
       up_name = first.danmaku.up_name,
       severity = Alarm.SEV_MEDIUM,
-      alarm_time = Instant.now().toString,
+      alarm_time = new java.sql.Timestamp(System.currentTimeMillis()).toString,
       trigger_condition =
         s"sensitive key count=${sensitiveEntries.size} >= ${AppConfig.SensitiveClusterThreshold}",
       trigger_value = TriggerValue(
@@ -242,7 +243,7 @@ object AnomalyDetector {
       up_id = first.danmaku.up_id,
       up_name = first.danmaku.up_name,
       severity = Alarm.SEV_MEDIUM,
-      alarm_time = Instant.now().toString,
+      alarm_time = new java.sql.Timestamp(System.currentTimeMillis()).toString,
       trigger_condition =
         f"dup_ratio=$dupRatio%.4f > ${AppConfig.WaterArmyDuplicateThreshold} " +
         f"AND dedup=$dedupRatio%.4f < ${AppConfig.WaterArmyDedupThreshold}",

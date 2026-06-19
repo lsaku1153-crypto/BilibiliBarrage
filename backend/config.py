@@ -52,7 +52,7 @@ class Config:
 
     # 允许的域名列表（逗号分隔），环境变量可追加多个域名
     # 默认仅允许 Vue 前端开发服务器
-    CORS_ORIGINS = os.getenv('CORS_ORIGINS', 'http://localhost:4173,http://localhost:5173,http://127.0.0.1:4173,http://127.0.0.1:5173').split(',')
+    CORS_ORIGINS = os.getenv('CORS_ORIGINS', 'http://localhost:4173,http://localhost:5173,http://localhost:3000,http://127.0.0.1:4173,http://127.0.0.1:5173,http://127.0.0.1:3000').split(',')
 
     # ════════════════════════════════════════════════════════
     # CSP 内容安全策略

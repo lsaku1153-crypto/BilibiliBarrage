@@ -28,8 +28,8 @@ object AlarmGenerator {
 
   def publish(alarm: Alarm): Boolean = {
     try {
-      val dbResult = MySQLUtils.insertAlarm(alarm)
       KafkaUtils.sendAlarm(getProducer(), alarm)
+      val dbResult = MySQLUtils.insertAlarm(alarm)
 
       val logMsg = f"[${alarm.severity}] ${alarm.alarm_type} | ${alarm.video_id} | ${alarm.video_title.take(30)}"
       alarm.severity match {

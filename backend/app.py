@@ -48,18 +48,21 @@ def create_app(config_name=None):
     app.config.from_object(config_map[config_name])
 
     # ── 3. CORS 跨域 ─────────────────────────────────────────
-    # 允许前端 Vue 开发服务器 (localhost:5173) 跨域请求
+    # 允许前端 Vue 开发服务器 (localhost:3000/5173/4173) 跨域请求
     # supports_credentials=True 允许携带 Cookie / Authorization 头
     CORS(app, origins=app.config['CORS_ORIGINS'], supports_credentials=True)
 
-    # ── 4. Talisman 安全头 ───────────────────────────────────
-    # 生产环境强制 HTTPS（DEBUG=False 时生效）
-    # CSP 策略限制脚本/样式来源，防范 XSS 攻击
-    Talisman(
-        app,
-        content_security_policy=app.config['CSP'],
-        force_https=not app.config['DEBUG'],
-    )
+    # ── 4. Talisman 安全头（仅生产环境） ─────────────────────
+    # 注意: Talisman WSGI 中间件会拦截 CORS 头，导致跨域请求失败
+    # 因此仅在非 DEBUG 模式（生产环境）下启用
+    # 生产环境: 强制 HTTPS + CSP + HSTS + 各类安全头
+    # 开发环境: 跳过 Talisman，由 CORS 处理跨域
+    if not app.config.get('DEBUG', True):
+        Talisman(
+            app,
+            content_security_policy=app.config['CSP'],
+            force_https=True,
+        )
 
     # ── 5. API 限流 ──────────────────────────────────────────
     # 默认每 IP 每分钟 200 次请求

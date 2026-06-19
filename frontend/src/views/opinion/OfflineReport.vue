@@ -57,20 +57,20 @@
         </ChartPanel>
       </el-col>
       <el-col :span="12">
-        <ChartPanel title="⚠️ UP主流失风险">
+        <ChartPanel title="⚠️ UP主健康预警">
           <div v-for="(u, i) in churnData.slice(0, 6)" :key="u.up_id" class="churn-item slide-in-right"
             :style="{ animationDelay: `${i * 0.06}s` }">
             <span class="churn-rank" :class="churnClass(u.risk_level)">{{ i + 1 }}</span>
             <span class="churn-name">{{ u.up_name || 'UP' + u.up_id }}</span>
             <el-progress
-              :percentage="Math.round(u.health_drop_pct || u.churn_probability * 100 || 0)"
-              :color="churnProgressColor((u.health_drop_pct || u.churn_probability * 100 || 0) / 100)"
+              :percentage="Math.round(Math.max(0, 100 - (u.current_health || 50)))"
+              :color="churnProgressColor(u.current_health || 50)"
               :stroke-width="6"
               style="flex:1;margin:0 12px"
             />
             <span class="churn-label">{{ u.risk_level || '--' }}</span>
           </div>
-          <div v-if="churnData.length === 0" class="empty-state">暂无风险数据</div>
+          <div v-if="churnData.length === 0" class="empty-state">暂无预警数据</div>
         </ChartPanel>
       </el-col>
     </el-row>
@@ -170,9 +170,9 @@ function initProfileChart(data) {
 function churnClass(level) {
   return { 'HIGH': 'churn-high', 'MEDIUM': 'churn-medium', 'LOW': 'churn-low' }[level] || ''
 }
-function churnProgressColor(prob) {
-  if (prob >= 0.7) return '#FF4757'
-  if (prob >= 0.4) return '#FFC107'
+function churnProgressColor(healthScore) {
+  if (healthScore < 30) return '#FF4757'
+  if (healthScore < 50) return '#FFC107'
   return '#10B981'
 }
 

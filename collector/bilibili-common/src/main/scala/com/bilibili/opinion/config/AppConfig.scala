@@ -135,29 +135,29 @@ object AppConfig {
   // Alarm Thresholds (BRD 4.1.3 & 4.1.5.1)
   // ============================================================
   lazy val SentimentCrashThreshold: Double =
-    getDouble("alarm.sentiment.crash.threshold", 0.60)
+    getDouble("alarm.sentiment.crash.threshold", 0.20)
   lazy val SentimentCrashMinSamples: Int =
-    getInt("alarm.sentiment.crash.min.samples", 10)
+    getInt("alarm.sentiment.crash.min.samples", 5)
 
   lazy val DpmSpikeMultiplier: Double =
-    getDouble("alarm.dpm.spike.multiplier", 5.0)
+    getDouble("alarm.dpm.spike.multiplier", 1.5)
   lazy val DpmSpikeMinSamples: Int =
-    getInt("alarm.dpm.spike.min.samples", 20)
+    getInt("alarm.dpm.spike.min.samples", 5)
 
   lazy val AggressiveSurgeThreshold: Double =
-    getDouble("alarm.aggressive.surge.threshold", 0.30)
+    getDouble("alarm.aggressive.surge.threshold", 0.03)
   lazy val AggressiveSurgeMinSamples: Int =
-    getInt("alarm.aggressive.surge.min.samples", 30)
+    getInt("alarm.aggressive.surge.min.samples", 3)
 
   lazy val SensitiveClusterThreshold: Int =
-    getInt("alarm.sensitive.cluster.threshold", 5)
+    getInt("alarm.sensitive.cluster.threshold", 2)
 
   lazy val WaterArmyDuplicateThreshold: Double =
-    getDouble("alarm.water.army.duplicate.threshold", 0.40)
+    getDouble("alarm.water.army.duplicate.threshold", 0.10)
   lazy val WaterArmyDedupThreshold: Double =
-    getDouble("alarm.water.army.dedup.threshold", 0.20)
+    getDouble("alarm.water.army.dedup.threshold", 0.80)
   lazy val WaterArmyMinSamples: Int =
-    getInt("alarm.water.army.min.samples", 20)
+    getInt("alarm.water.army.min.samples", 10)
 
   // ============================================================
   // Fault Tolerance (BRD 4.1.5.4)

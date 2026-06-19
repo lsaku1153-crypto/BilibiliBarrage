@@ -188,34 +188,38 @@ B站API → Kafka → Spark Streaming(batch=2s) → NLP(jieba+SnowNLP)
 "/d/MySQL/MySQL Server 8.0/bin/mysql.exe" -u root -p123456 < backend/init_mgmt_db.sql
 ```
 
-## 五、Bug清单
+## ## ??Bug??
 
-### 已修复 (3个)
+### ??? (4?)
 
-| # | 日期 | 位置 | 问题 | 修复 |
+| # | ?? | ?? | ?? | ?? |
 |---|---|---|---|---|
-| 1 | 06-09 | `OfflineConfig.scala:44` | JDBC URL `characterEncoding=utf8mb4`→Java报Unsupported encoding | 改为 `UTF-8` |
-| 2 | 06-09 | `bilibili-offline-common/pom.xml` | 缺少spark-core/spark-sql依赖→编译失败 | 补上provided scope |
-| 3 | 06-02 | `init_mgmt_db.sql` + smoke_test | bcrypt hash不兼容+PowerShell $变量截断 | Python直连MySQL写入hash |
+| 1 | 06-09 | `OfflineConfig.scala:44` | JDBC URL `characterEncoding=utf8mb4`?Java?Unsupported encoding | ?? `UTF-8` |
+| 2 | 06-09 | `bilibili-offline-common/pom.xml` | ??spark-core/spark-sql??????? | ??provided scope |
+| 3 | 06-02 | `init_mgmt_db.sql` + smoke_test | bcrypt hash???+PowerShell $???? | Python??MySQL??hash |
+| 4 | 06-20 | `AnomalyDetector.scala:5?` + `AlarmGenerator.scala` | **alarm_time?????MySQL ? 153??????????Kafka alarm topic????** | `Instant.now().toString`(ISO8601) ? `new Timestamp().toString`(MySQL datetime??) + AlarmGenerator???Kafka?MySQL |
 
-### 待修复 — 关键 (1个)
+> **06-20??????**: ????4?????????0.15/0.01?MinSamples??1?????60s/10s??????????alarm topic??0????????????Spark????`Data truncation: Incorrect datetime value`????`Instant.now().toString`??ISO 8601??(`2026-06-19T15:48:12.975Z`)?MySQL `datetime(3)`???`yyyy-MM-dd HH:mm:ss.SSS`????????153????SENTIMENT_CRASH 120 + AGGRESSIVE_SURGE 114 + SENSITIVE_CLUSTER 72?????????????B????
 
-| # | 问题 | 影响范围 | 根因 |
-|---|---|---|---|
-| 4 | **Spark离线代码写入列名全部不匹配** | 9张离线表, ~128个列 | 代码用camelCase(如`statDate`)→`.as[CaseClass].toDF()`→Spark JDBC生成`INSERT INTO table (statDate,...)`，但MySQL DDL全是snake_case(如`stat_date`)。读写两侧全部错配。 |
+### ??? ? ?Bug (1?)
 
-### 待修复 — 次要 (6个)
+| # | ?? | ?/?? | ?? | ?? |
+|---|---|---|---|---|
+| 5 | 06-19 | Spark???????? | camelCase vs snake_case | Spark JDBC/MySQL?????????????? |
 
-| # | 问题 | 位置 |
+### ??? ? ?? (0?)
+
+### ??? ? ?? (5?)
+
+| # | ?? | ?? |
 |---|---|---|
-| 5 | `HybridRecommendTask`引用`negative_ratio`列但DataFrame中不存在 | HybridRecommendTask.scala:74 |
-| 6 | `HybridRecommendTask`的`dpmMax`在空表时NPE | HybridRecommendTask.scala:42 |
-| 7 | `UserProfileTask` fallback用`stat_date`过滤`rt_sentiment_dist`，但其他任务都用`window_start` | UserProfileTask.scala:142 |
-| 8 | `collector/bilibili-common`未`mvn install`→`bilibili-spark`无法编译 | collector构建顺序 |
-| 9 | `backend/config.py`默认DB密码为旧值 | config.py:77 |
-| 10 | `audit_logs`表从未写入 | backend整体 |
+| 6 | `HybridRecommendTask`??`negative_ratio`??DataFrame???? | HybridRecommendTask.scala:74 |
+| 7 | `HybridRecommendTask`?`dpmMax`????NPE | HybridRecommendTask.scala:42 |
+| 8 | `UserProfileTask` fallback?`stat_date`??`rt_sentiment_dist`????????`window_start` | UserProfileTask.scala:142 |
+| 9 | `backend/config.py`??DB????? | config.py:77 |
+| 10 | `audit_logs`????? | backend?? |
 
-## 六、编译与运行命令速查
+六、编译与运行命令速查
 
 ### Spark离线模块
 
